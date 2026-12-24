@@ -1,3 +1,6 @@
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { it, expect, vi, afterEach, beforeEach } from "vitest";
 import { createVisionBudgetGuard as guard } from "../src/lib/vision/budget-guard";
 import { analyze } from "../src/lib/vision/provider";
@@ -8,6 +11,23 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+it("reserves in the temporary ledger on Vercel without VISION_DB_PATH", async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "vision-test-"));
+  vi.spyOn(os, "tmpdir").mockReturnValue(dir);
+  vi.stubEnv("VERCEL", "1");
+  vi.stubEnv("VISION_DB_PATH", undefined);
+  vi.resetModules();
+  let ledger: ReturnType<typeof guard> | undefined;
+  try {
+    ledger = (await import("../src/lib/vision/budget-guard")).budgetGuard;
+    expect(ledger.reserve("a").allowed).toBe(true);
+    expect(existsSync(path.join(dir, "color-passport-vision.sqlite"))).toBe(true);
+  } finally {
+    ledger?.["db"]?.close();
+    vi.resetModules();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 it("enforces both rolling IP windows", () => {
   const g = guard(),

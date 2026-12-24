@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import os from "node:os";
+import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 
 type Reason =
@@ -114,6 +116,10 @@ export class VisionBudgetGuard {
 export const createVisionBudgetGuard = (options?: Options) =>
   new VisionBudgetGuard(options);
 export const budgetGuard = createVisionBudgetGuard({
-  file: process.env.VISION_DB_PATH || ".vision.sqlite",
+  file:
+    process.env.VISION_DB_PATH ||
+    (process.env.VERCEL
+      ? path.join(os.tmpdir(), "color-passport-vision.sqlite")
+      : ".vision.sqlite"),
 });
 export default budgetGuard;
