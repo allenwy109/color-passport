@@ -12,6 +12,11 @@ type Options = {
   cost?: number;
   file?: string;
 };
+// OpenAI docs checked 2026-12-24, gpt-4.1-mini standard rates per 1M tokens.
+// Low/high/auto share a 6,144-patch budget (32x32 px). At most
+// ceil(6,144 * 1.62) = 9,954 image tokens plus <= 1,000 prompt tokens.
+// (10,954 * $0.40 input + 64 * $1.60 output) / 1M = $0.004484, rounded up.
+const minimumCallCost = 0.005;
 const units = (usd: number) => Math.round(usd * 1e9);
 export class VisionBudgetGuard {
   private db?: DatabaseSync;
@@ -46,11 +51,15 @@ export class VisionBudgetGuard {
         Math.min(10, Number(process.env.VISION_MONTHLY_CAP_USD ?? 10)),
     );
     const cost = units(
-      this.options.cost ??
-        Math.max(
-          0.0015,
-          Number(process.env.VISION_ESTIMATED_COST_USD ?? 0.0015),
-        ),
+      Math.max(
+        minimumCallCost,
+        this.options.cost ??
+          Number(
+            process.env.VISION_COST_PER_CALL_USD ??
+              process.env.VISION_ESTIMATED_COST_USD ??
+              minimumCallCost,
+          ),
+      ),
     );
     if (![daily, monthly, cost].every(Number.isSafeInteger) || cost <= 0)
       return reject("monthly_hard_cap");

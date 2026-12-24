@@ -17,12 +17,41 @@ declare global {
     posthog?: { capture: (event: string, props: Props) => void };
   }
 }
+
+const site = "tonefolio";
+
+async function initPostHog(key: string) {
+  const { default: posthog } = await import("posthog-js");
+  posthog.init(key, {
+    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+  });
+  posthog.register({ site });
+  return posthog;
+}
+
+let client: ReturnType<typeof initPostHog> | undefined;
+
+async function capture(event: EventName, props: Props) {
+  try {
+    if (window.posthog) {
+      window.posthog.capture(event, props);
+      return;
+    }
+    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
+    if (!key) return;
+    client ??= initPostHog(key);
+    const posthog = await client;
+    posthog.capture(event, props);
+  } catch {
+    // Analytics failures must not interrupt the funnel.
+  }
+}
+
 export function track(event: EventName, props: Props = {}) {
   if (typeof window === "undefined") return;
-  const entry = { ...props, event };
+  const properties = { ...props, site };
+  const entry = { ...properties, event };
   (window.__colorPassportEvents ??= []).push(entry);
   (window.dataLayer ??= []).push(entry);
-  try {
-    window.posthog?.capture(event, props);
-  } catch {}
+  void capture(event, properties);
 }

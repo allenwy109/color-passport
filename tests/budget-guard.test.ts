@@ -38,10 +38,10 @@ it("stops at ten dollars and resets in the next UTC month", () => {
 });
 it.each([
   ["", "missing_api_key"],
-  ["fake", "monthly_hard_cap"],
-  ["fake", "daily_budget_cap"],
+  ["test-key", "monthly_hard_cap"],
+  ["test-key", "daily_budget_cap"],
 ])("never fetches on fallback %s %s", async (key, reason) => {
-  vi.stubEnv("GEMINI_API_KEY", key);
+  vi.stubEnv("OPENAI_API_KEY", key);
   vi.stubGlobal("fetch", vi.fn());
   const data = { imageBase64: "sample" };
   const result = await analyze(
@@ -49,21 +49,23 @@ it.each([
     "a",
     guard(reason === "daily_budget_cap" ? { dailyCap: 0 } : { monthlyCap: 0 }),
   );
-  expect(result).toMatchObject({ degraded: true, degradeReason: reason });
+  expect(result).toMatchObject({
+    provider: "deterministic-fallback",
+    degraded: true,
+    degradeReason: reason,
+  });
   expect(fetch).not.toHaveBeenCalled();
   expect(console.warn).toHaveBeenCalled();
   expect(data.imageBase64).toBeUndefined();
 });
 it("reserves before a provider call and blocks excess calls", async () => {
-  vi.stubEnv("GEMINI_API_KEY", "fake");
+  vi.stubEnv("OPENAI_API_KEY", "test-key");
   const g = guard();
   vi.stubGlobal(
     "fetch",
     vi.fn(async () =>
       Response.json({
-        candidates: [
-          { content: { parts: [{ text: JSON.stringify("bright-winter") }] } },
-        ],
+        choices: [{ message: { content: JSON.stringify({ seasonId: "bright-winter" }) } }],
       }),
     ),
   );
@@ -80,4 +82,36 @@ it("reserves before a provider call and blocks excess calls", async () => {
     degradeReason: "ip_hourly_limit",
   });
   expect(fetch).toHaveBeenCalledTimes(5);
+});
+
+it("blocks the eleventh daily request before fetch", async () => {
+  vi.stubEnv("OPENAI_API_KEY", "test-key");
+  vi.stubGlobal("fetch", vi.fn());
+  const g = guard();
+  const now = Date.now();
+  for (const hoursAgo of [2, 1])
+    for (let i = 0; i < 5; i++)
+      expect(g.reserve("a", now - hoursAgo * 3600000).allowed).toBe(true);
+  expect(await analyze({ imageBase64: "sample" }, "a", g)).toMatchObject({
+    degraded: true,
+    provider: "deterministic-fallback",
+    degradeReason: "ip_daily_limit",
+  });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it.each([
+  [undefined, undefined, 0.005],
+  ["0.001", undefined, 0.005],
+  [undefined, "0.001", 0.005],
+  [undefined, "0.012", 0.012],
+  ["0.009", "0.012", 0.009],
+] as const)("prices preferred %s and legacy %s at %s", (cost, legacy, expected) => {
+  vi.stubEnv("VISION_COST_PER_CALL_USD", cost);
+  vi.stubEnv("VISION_ESTIMATED_COST_USD", legacy);
+  const g = guard({ dailyCap: expected * 2 });
+  expect(g.reserve("a").allowed).toBe(true);
+  expect(g.reserve("b").allowed).toBe(true);
+  expect(g.reserve("c")).toMatchObject({ reason: "daily_budget_cap" });
+  expect(guard({ dailyCap: expected - 0.000001 }).reserve("a").allowed).toBe(false);
 });

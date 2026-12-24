@@ -1,19 +1,82 @@
-import { it, expect, vi } from "vitest";
-import { EVENTS, track } from "../src/lib/telemetry";
-it("records the entire funnel", () => {
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+const posthog = vi.hoisted(() => ({
+  init: vi.fn(),
+  register: vi.fn(),
+  capture: vi.fn(),
+}));
+vi.mock("posthog-js", () => ({ default: posthog }));
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.stubGlobal("window", {});
+  vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", undefined);
+  vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", undefined);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+it("exports and records the entire funnel in both browser queues", async () => {
+  const { EVENTS, track } = await import("../src/lib/telemetry");
+  expect(EVENTS).toEqual([
+    "page_view", "sample_try", "upload_start", "free_result_view",
+    "share_card_download", "pricing_view", "checkout_start", "purchase_complete",
+  ]);
+  EVENTS.forEach((event) => track(event));
+  const entries = EVENTS.map((event) => ({ event, site: "tonefolio" }));
+  expect(window.__colorPassportEvents).toEqual(entries);
+  expect(window.dataLayer).toEqual(entries);
+});
+
+it.each([undefined, "", "  "])("skips PostHog quietly for key %j", async (key) => {
+  vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", key);
+  const error = vi.spyOn(console, "error");
+  const { track } = await import("../src/lib/telemetry");
+  expect(() => track("page_view")).not.toThrow();
+  await vi.dynamicImportSettled();
+  expect(posthog.init).not.toHaveBeenCalled();
+  expect(posthog.capture).not.toHaveBeenCalled();
+  expect(error).not.toHaveBeenCalled();
+});
+
+it.each([
+  [undefined, "https://us.i.posthog.com"],
+  ["https://analytics.example.com", "https://analytics.example.com"],
+])("initializes once for host %s and captures every event", async (host, expected) => {
+  vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "mock");
+  vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", host);
+  const { EVENTS, track } = await import("../src/lib/telemetry");
+  expect(posthog.init).not.toHaveBeenCalled();
+  EVENTS.forEach((event) => track(event));
+  await vi.dynamicImportSettled();
+  expect(posthog.init).toHaveBeenCalledExactlyOnceWith("mock", { api_host: expected });
+  expect(posthog.register).toHaveBeenCalledExactlyOnceWith({ site: "tonefolio" });
+  expect(posthog.register).toHaveBeenCalledBefore(posthog.capture);
+  expect(posthog.capture.mock.calls).toEqual(
+    EVENTS.map((event) => [event, { site: "tonefolio" }]),
+  );
+});
+
+it("forwards properties to an existing browser client", async () => {
   const capture = vi.fn();
-  vi.stubGlobal("window", { posthog: { capture } });
-  try {
-    expect(EVENTS).toEqual(
-      "page_view sample_try upload_start free_result_view share_card_download pricing_view checkout_start purchase_complete".split(
-        " ",
-      ),
-    );
-    EVENTS.forEach((e) => track(e));
-    for (const records of [window.dataLayer, window.__colorPassportEvents])
-      expect(records?.map((r) => r.event)).toEqual(EVENTS);
-    expect(capture.mock.calls.map((c) => c[0])).toEqual(EVENTS);
-  } finally {
-    vi.unstubAllGlobals();
-  }
+  window.posthog = { capture };
+  const { track } = await import("../src/lib/telemetry");
+  track("page_view", { path: "/", site: "other" });
+  expect(capture).toHaveBeenCalledExactlyOnceWith("page_view", {
+    path: "/", site: "tonefolio",
+  });
+});
+
+it("skips configured analytics on the server", async () => {
+  vi.stubGlobal("window", undefined);
+  vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "mock");
+  const { track } = await import("../src/lib/telemetry");
+  track("page_view");
+  await vi.dynamicImportSettled();
+  expect(posthog.init).not.toHaveBeenCalled();
 });
