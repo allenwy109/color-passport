@@ -17,7 +17,7 @@ import {
   type Season,
   type Mode,
 } from "@/lib/color-seasons";
-import { PRIVACY } from "@/lib/brand";
+import { PRIVACY, SITE } from "@/lib/brand";
 import { questions } from "@/lib/vision/deterministic";
 import { preparePhoto } from "@/lib/photo";
 import { track } from "@/lib/telemetry";
@@ -42,7 +42,11 @@ export default function Home() {
     setLocal(degraded);
     setError("");
     track("free_result_view", { season: s.id, focus });
-    requestAnimationFrame(() => document.getElementById("passport")?.focus());
+    requestAnimationFrame(() => {
+      const panel = document.getElementById("passport");
+      panel?.focus({ preventScroll: true });
+      panel?.scrollIntoView({ block: "start" });
+    });
   }
   async function analyze(file?: File) {
     setBusy(true);
@@ -250,6 +254,7 @@ export default function Home() {
               <code>{season.passportId}</code>
             </div>
             <h2>{season.name}</h2>
+            <SharePrompt key={season.id} season={season} />
             <p>{season.summary}</p>
             <div className="diagnostics">
               {["Undertone", "Value", "Chroma"].map((k, i) => (
@@ -290,6 +295,48 @@ export default function Home() {
     </>
   );
 }
+function SharePrompt({ season }: { season: Season }) {
+  const [feedback, setFeedback] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  async function copyLink() {
+    const url = new URL("/", SITE).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      track("share_link_copy");
+      window.clearTimeout(timer.current);
+      setFeedback("copied");
+      timer.current = window.setTimeout(() => setFeedback("idle"), 2000);
+    } catch {
+      window.clearTimeout(timer.current);
+      setFeedback("failed");
+    }
+  }
+
+  return (
+    <div className="sharePrompt">
+      <h3>Save &amp; Share Your Color Passport Card</h3>
+      <div className="actions">
+        <button className="primary" onClick={() => downloadCard(season)}>
+          <Download size={18} /> Download PNG
+        </button>
+        <button className="secondary" onClick={copyLink} aria-live="polite">
+          {feedback === "copied" ? "Copied" : "Copy Link"}
+        </button>
+      </div>
+      <small role="status">
+        {feedback === "failed"
+          ? "Could not copy. Select this link to copy manually: " +
+            new URL("/", SITE).href
+          : "The link opens the free test. Share the PNG to show your colors."}
+      </small>
+    </div>
+  );
+}
+
 function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
   const [status, setStatus] = useState("");
   const ref = useRef<HTMLElement>(null);
@@ -327,7 +374,7 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
   return (
     <section ref={ref} id="pricing">
       <div className="row pricingTitle">
-        <h2>Color Passport pricing</h2>
+        <h2>Free Preview vs. Full Color Passport</h2>
         <p>One-time $15 Early Bird / $19 Standard. No subscription.</p>
       </div>
       <div className="plans panel">
@@ -340,7 +387,11 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
           </p>
           <p>
             <Check />
-            Wardrobe notes and 9:16 share card
+            Wardrobe notes
+          </p>
+          <p>
+            <Check />
+            9:16 share card PNG
           </p>
           <a href={season ? "#passport" : "#start"}>
             {season ? "View your passport" : "Start for free"}{" "}
@@ -351,14 +402,25 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
           <div className="label">
             Full report {season ? " / " + season.name : ""}
           </div>
-          <h3>30-Color 5-Page PDF</h3>
+          <h3>5-page PDF</h3>
           <p>
             <Check />
-            Complete palette, pairings and colors to avoid
+            Complete 30-color palette and pairings
+          </p>
+          <p>
+            <Check />6 colors to avoid with swaps
           </p>
           <p>
             <Check />
-            Styling guides and pocket shopping card
+            Metals, hair and makeup guidance
+          </p>
+          <p>
+            <Check />
+            Menswear guidance
+          </p>
+          <p>
+            <Check />
+            Pocket shopping card
           </p>
           <div className="actions">
             {["early-bird", "standard"].map((tier, i) => (

@@ -699,3 +699,62 @@ article .bar {
     font-size: 15px;
   }
 }
+
+.sharePrompt {
+  padding: 20px;
+  background: var(--bg-canvas);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.sharePrompt h3 {
+  font-size: 22px;
+}
+.sharePrompt .actions {
+  margin: 14px 0 8px;
+}
+.sharePrompt button {
+  width: auto;
+  font-size: 14px;
+  padding: 12px;
+}
+.traits, .comparison, .outfit {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.traits {
+  background: var(--bg-surface);
+  border-radius: 10px;
+  padding: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+}
+.traits dt {
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.traits dd {
+  margin: 0;
+  font-weight: 600;
+}
+.comparison .palette {
+  grid-template-columns: repeat(3, 1fr);
+}
+.outfit {
+  grid-template-columns: 2fr 1fr;
+  align-items: center;
+  border-bottom: 1px solid var(--border-soft);
+}
+.avoid {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 10px;
+  vertical-align: middle;
+  border-radius: 4px;
+}
+@media (max-width: 760px) {
+  .comparison, .outfit {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

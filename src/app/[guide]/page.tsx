@@ -1,16 +1,19 @@
 import { notFound } from "next/navigation";
+import { outfitGuides } from "../../lib/outfit-guides";
+import { OutfitGuide } from "../guide-details";
 import { guides } from "../../lib/guides";
 import { SEASONS } from "../../lib/color-seasons";
 import { pageMetadata } from "../page-metadata";
 import { Bar } from "../palette";
+const pages = [...guides, ...outfitGuides];
 export const dynamic = "force-static";
 export const dynamicParams = false;
 export const generateStaticParams = () =>
-  guides.map((g) => ({ guide: g.slug }));
+  pages.map((g) => ({ guide: g.slug }));
 type Props = { params: Promise<{ guide: string }> };
 async function lookup({ params }: Props) {
   const { guide } = await params;
-  return guides.find((g) => g.slug === guide) ?? notFound();
+  return pages.find((g) => g.slug === guide) ?? notFound();
 }
 export async function generateMetadata(props: Props) {
   const { title, description, slug } = await lookup(props);
@@ -18,6 +21,7 @@ export async function generateMetadata(props: Props) {
 }
 export default async function Guide(props: Props) {
   const g = await lookup(props);
+  if ("kind" in g) return <OutfitGuide guide={g} />;
   const schema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",

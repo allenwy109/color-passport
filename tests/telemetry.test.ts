@@ -25,7 +25,7 @@ it("exports and records the entire funnel in both browser queues", async () => {
   const { EVENTS, track } = await import("../src/lib/telemetry");
   expect(EVENTS).toEqual([
     "page_view", "sample_try", "upload_start", "free_result_view",
-    "share_card_download", "pricing_view", "checkout_start", "purchase_complete",
+    "share_card_download", "share_link_copy", "pricing_view", "checkout_start", "purchase_complete",
   ]);
   EVENTS.forEach((event) => track(event));
   const entries = EVENTS.map((event) => ({ event, site: "tonefolio" }));

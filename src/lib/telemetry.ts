@@ -4,6 +4,7 @@ export const EVENTS = [
   "upload_start",
   "free_result_view",
   "share_card_download",
+  "share_link_copy",
   "pricing_view",
   "checkout_start",
   "purchase_complete",
