@@ -20,6 +20,7 @@ import {
 import { PRIVACY, SITE } from "@/lib/brand";
 import { questions } from "@/lib/vision/deterministic";
 import { preparePhoto } from "@/lib/photo";
+import { funnel, type ResultSource } from "@/lib/funnel";
 import { track } from "@/lib/telemetry";
 import { downloadCard } from "@/lib/share";
 import { Bar, Palette, StyleNotes } from "./palette";
@@ -35,13 +36,13 @@ export default function Home() {
   const [photo, setPhoto] = useState<File>();
   const input = useRef<HTMLInputElement>(null);
   const complete = questions.every((_, i) => answers[i]);
-  function show(s: Season, focus: Mode, degraded = false) {
+  function show(s: Season, focus: Mode, source: ResultSource, degraded = false) {
     setPhoto(undefined);
     setSeason(s);
     setMode(focus);
     setLocal(degraded);
     setError("");
-    track("free_result_view", { season: s.id, focus });
+    funnel.result(s.id, focus, source);
     requestAnimationFrame(() => {
       const panel = document.getElementById("passport");
       panel?.focus({ preventScroll: true });
@@ -66,7 +67,8 @@ export default function Home() {
       const data = await res.json();
       const s = findSeason(data.seasonId);
       if (!res.ok || !s) throw Error();
-      show(s, mode, data.degraded);
+      const source = file ? (body.quiz ? "photo_and_quiz" : "photo") : "quiz";
+      show(s, mode, source, data.degraded);
     } catch {
       setError(
         "Could not read the result. Try a JPEG or PNG, or take the quiz.",
@@ -214,8 +216,8 @@ export default function Home() {
                     ")"
                   }
                   onClick={() => {
-                    track("sample_try", { season: s.id });
-                    show(s, p.mode);
+                    funnel.sample(s.id, p.mode);
+                    show(s, p.mode, "sample");
                   }}
                 >
                   <div className="row serial">
@@ -284,14 +286,18 @@ export default function Home() {
               ))}
             </div>
             <StyleNotes season={season} mode={mode} />
-            <button className="primary" onClick={() => downloadCard(season)}>
-              <Download size={18} />
-              Download 9:16 Share Card (PNG)
-            </button>
+            <div className="actions">
+              <a className="primary" href="#pricing">
+                Unlock Full 5-Page PDF ($15 / $19) <ArrowRight size={18} />
+              </a>
+              <button className="secondary" onClick={() => downloadCard(season)}>
+                <Download size={18} /> Download 9:16 Share Card (PNG)
+              </button>
+            </div>
           </div>
         </section>
       )}
-      <Pricing key={season?.id} season={season} focus={mode} />
+      <Pricing season={season} focus={mode} />
     </>
   );
 }
@@ -340,24 +346,33 @@ function SharePrompt({ season }: { season: Season }) {
 function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
   const [status, setStatus] = useState("");
   const ref = useRef<HTMLElement>(null);
+  const seasonRef = useRef(season);
+  const viewedRef = useRef(false);
+  useEffect(() => {
+    seasonRef.current = season;
+  }, [season]);
+  useEffect(() => {
+    setStatus("");
+  }, [season?.id]);
   useEffect(() => {
     const observer = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) {
-        track("pricing_view");
+      if (e.isIntersecting && !viewedRef.current) {
+        viewedRef.current = true;
+        funnel.pricing(seasonRef.current?.id);
         observer.disconnect();
       }
     });
     observer.observe(ref.current!);
     return () => observer.disconnect();
   }, []);
-  async function checkout(tier: string) {
+  async function checkout(tier: "early-bird" | "standard") {
     if (!season) {
       setStatus(
         "Choose a sample, upload a selfie, or take the quiz to select your report.",
       );
       return;
     }
-    track("checkout_start", { tier, season: season.id, focus });
+    funnel.checkout(tier, season.id, focus);
     setStatus("Opening checkout...");
     try {
       const r = await fetch("/api/checkout", {
@@ -423,7 +438,7 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
             Pocket shopping card
           </p>
           <div className="actions">
-            {["early-bird", "standard"].map((tier, i) => (
+            {(["early-bird", "standard"] as const).map((tier, i) => (
               <button
                 key={tier}
                 aria-describedby="test-label"
