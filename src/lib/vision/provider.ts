@@ -28,7 +28,7 @@ export async function analyze(input: Input, ip: string, guard = budgetGuard) {
     };
   };
   const key = process.env.OPENAI_API_KEY;
-  const model = process.env.OPENAI_VISION_MODEL || "gpt-4.1-mini";
+  const model = process.env.OPENAI_VISION_MODEL || "gpt-6-luna";
   try {
     if (!key) return fallback("missing_api_key");
     if (!input.imageBase64) return fallback("local_analysis");
@@ -67,7 +67,8 @@ export async function analyze(input: Input, ip: string, guard = budgetGuard) {
           },
         ],
         response_format: responseFormat,
-        max_completion_tokens: 64,
+        reasoning_effort: "none",
+        max_completion_tokens: 128,
       }),
     });
     if (!response.ok) return fallback("api_error");

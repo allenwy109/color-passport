@@ -31,7 +31,7 @@ it("keeps quiz-only analysis local", async () => {
 
 it.each([undefined, "custom-model"])("uses the configured model (%s)", async (override) => {
   vi.stubEnv("OPENAI_VISION_MODEL", override);
-  const model = override ?? "gpt-4.1-mini";
+  const model = override ?? "gpt-6-luna";
   const guard = createVisionBudgetGuard();
   const reserve = vi.spyOn(guard, "reserve");
   const timeout = vi.spyOn(AbortSignal, "timeout");
@@ -81,7 +81,8 @@ it.each([undefined, "custom-model"])("uses the configured model (%s)", async (ov
         },
       },
     },
-    max_completion_tokens: 64,
+    reasoning_effort: "none",
+    max_completion_tokens: 128,
   });
 });
 

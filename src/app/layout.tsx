@@ -1,6 +1,8 @@
 import { DM_Sans, DM_Mono } from "next/font/google";
 import { BRAND, CONTACT, SITE } from "@/lib/brand";
 import { guides } from "@/lib/guides";
+import { pageMetadata } from "./page-metadata";
+import { PostHogInit } from "./posthog-init";
 import { Views } from "./views";
 import "./globals.css";
 const sans = DM_Sans({
@@ -15,14 +17,17 @@ const mono = DM_Mono({
 });
 export const metadata = {
   metadataBase: new URL(SITE),
-  title: BRAND,
-  description:
+  ...pageMetadata(
+    BRAND,
     "Find your color season with a daylight selfie or five questions. Save six signature shades and a personal Color Passport.",
+    "/",
+  ),
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={sans.variable + " " + mono.variable}>
       <body>
+        <PostHogInit />
         <Views />
         <header>
           <div className="wrap row">

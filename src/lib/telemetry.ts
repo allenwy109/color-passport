@@ -20,16 +20,31 @@ declare global {
 
 const site = "tonefolio";
 
-async function initPostHog(key: string) {
+async function loadPostHog(key: string) {
   const { default: posthog } = await import("posthog-js");
   posthog.init(key, {
     api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+    person_profiles: "always",
+    capture_pageview: true,
+    persistence: "localStorage+cookie",
+    respect_dnt: false,
+    loaded: (client) => client.register({ site }),
   });
   posthog.register({ site });
   return posthog;
 }
 
-let client: ReturnType<typeof initPostHog> | undefined;
+let client: Promise<Window["posthog"]> | undefined;
+
+export function initPostHog() {
+  if (typeof window === "undefined") return;
+  if (client) return client;
+  if (window.posthog) return Promise.resolve(window.posthog);
+  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
+  if (!key) return;
+  client = loadPostHog(key).catch(() => undefined);
+  return client;
+}
 
 async function capture(event: EventName, props: Props) {
   try {
@@ -37,11 +52,8 @@ async function capture(event: EventName, props: Props) {
       window.posthog.capture(event, props);
       return;
     }
-    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
-    if (!key) return;
-    client ??= initPostHog(key);
-    const posthog = await client;
-    posthog.capture(event, props);
+    const posthog = await initPostHog();
+    posthog?.capture(event, props);
   } catch {
     // Analytics failures must not interrupt the funnel.
   }

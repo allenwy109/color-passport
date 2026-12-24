@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { guides } from "../../lib/guides";
 import { SEASONS } from "../../lib/color-seasons";
+import { pageMetadata } from "../page-metadata";
 import { Bar } from "../palette";
 export const dynamic = "force-static";
 export const dynamicParams = false;
@@ -13,7 +14,7 @@ async function lookup({ params }: Props) {
 }
 export async function generateMetadata(props: Props) {
   const { title, description, slug } = await lookup(props);
-  return { title, description, alternates: { canonical: "/" + slug } };
+  return pageMetadata(title, description, "/" + slug);
 }
 export default async function Guide(props: Props) {
   const g = await lookup(props);
