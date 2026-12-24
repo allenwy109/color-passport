@@ -52,6 +52,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <p>
               <a href={"mailto:" + CONTACT}>{CONTACT}</a>
             </p>
+            <small>by Aiotfy</small>
           </div>
           <div className="links">
             {guides.map((g) => (

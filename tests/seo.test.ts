@@ -13,7 +13,7 @@ import { outfitGuides } from "../src/lib/outfit-guides";
 import { findSeason } from "../src/lib/color-seasons";
 import { guides } from "../src/lib/guides";
 
-const origin = "https://tonefolio.vercel.app";
+const origin = "https://tonefolio.aiotfy.com";
 const seasons = [
   "bright-spring",
   "true-spring",

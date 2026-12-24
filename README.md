@@ -6,7 +6,7 @@ The Latin DM Sans and DM Mono files in `fonts/` are from Fontsource with their l
 
 ## Configuration
 
-- Set `NEXT_PUBLIC_SITE_URL` to the public origin before building. The default in `.env.example` is https://tonefolio.vercel.app. Use http://localhost:3000 for local Stripe return URLs.
+- Set `NEXT_PUBLIC_SITE_URL` to the public origin before building. The default in `.env.example` is https://tonefolio.aiotfy.com. Use http://localhost:3000 for local Stripe return URLs.
 - To enable PostHog, set the optional `NEXT_PUBLIC_POSTHOG_KEY` before building. `NEXT_PUBLIC_POSTHOG_HOST` defaults to `https://us.i.posthog.com`.
 - With no `STRIPE_SECRET_KEY`, checkout returns a browser-bound demo session valid for one day. Use a Stripe test secret for hosted checkout. Only the latest demo session in each browser remains active.
 - With no `OPENAI_API_KEY`, photo analysis uses the submitted RGB samples and optional quiz. When configured, the app sends the resized JPEG and quiz answers to OpenAI for classification. `OPENAI_VISION_MODEL` defaults to `gpt-6-luna`. The app stores no photos. Review provider data retention settings before enabling external processing.
