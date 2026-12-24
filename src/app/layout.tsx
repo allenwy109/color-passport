@@ -1,0 +1,62 @@
+import { DM_Sans, DM_Mono } from "next/font/google";
+import { BRAND, CONTACT, SITE } from "@/lib/brand";
+import { guides } from "@/lib/guides";
+import { Views } from "./views";
+import "./globals.css";
+const sans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-dm-sans",
+});
+const mono = DM_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-dm-mono",
+});
+export const metadata = {
+  metadataBase: new URL(SITE),
+  title: BRAND,
+  description:
+    "Find your color season with a daylight selfie or five questions. Save six signature shades and a personal Color Passport.",
+};
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={sans.variable + " " + mono.variable}>
+      <body>
+        <Views />
+        <header>
+          <div className="wrap row">
+            <a href="/" className="logo">
+              <span aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              Tonefolio <small>· Color Passport</small>
+            </a>
+            <nav>
+              <a href="#guides">Guides</a>
+              <a href="/#pricing">Pricing</a>
+            </nav>
+          </div>
+        </header>
+        <main className="wrap">{children}</main>
+        <footer className="wrap" id="guides">
+          <div>
+            <strong>{BRAND}</strong>
+            <p>
+              <a href={"mailto:" + CONTACT}>{CONTACT}</a>
+            </p>
+          </div>
+          <div className="links">
+            {guides.map((g) => (
+              <a key={g.slug} href={"/" + g.slug}>
+                {g.h1}
+              </a>
+            ))}
+          </div>
+        </footer>
+      </body>
+    </html>
+  );
+}

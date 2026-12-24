@@ -1,0 +1,386 @@
+"use client";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  ArrowRight,
+  Upload,
+  ShieldCheck,
+  ChevronDown,
+  Download,
+  Check,
+  ScanFace,
+} from "lucide-react";
+import {
+  findSeason,
+  SAMPLE_PROFILES,
+  type Season,
+  type Mode,
+} from "@/lib/color-seasons";
+import { PRIVACY } from "@/lib/brand";
+import { questions } from "@/lib/vision/deterministic";
+import { preparePhoto } from "@/lib/photo";
+import { track } from "@/lib/telemetry";
+import { downloadCard } from "@/lib/share";
+import { Bar, Palette, StyleNotes } from "./palette";
+
+export default function Home() {
+  const [season, setSeason] = useState<Season>();
+  const [mode, setMode] = useState<Mode>("womenswear");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [local, setLocal] = useState(false);
+  const [quiz, setQuiz] = useState(false);
+  const [answers, setAnswers] = useState<string[]>([]);
+  const [photo, setPhoto] = useState<File>();
+  const input = useRef<HTMLInputElement>(null);
+  const complete = questions.every((_, i) => answers[i]);
+  function show(s: Season, focus: Mode, degraded = false) {
+    setPhoto(undefined);
+    setSeason(s);
+    setMode(focus);
+    setLocal(degraded);
+    setError("");
+    track("free_result_view", { season: s.id, focus });
+    requestAnimationFrame(() => document.getElementById("passport")?.focus());
+  }
+  async function analyze(file?: File) {
+    setBusy(true);
+    setError("");
+    try {
+      if (file) track("upload_start");
+      const body = {
+        ...(file ? await preparePhoto(file) : {}),
+        quiz: quiz && complete ? answers : undefined,
+        mode,
+      };
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      const s = findSeason(data.seasonId);
+      if (!res.ok || !s) throw Error();
+      show(s, mode, data.degraded);
+    } catch {
+      setError(
+        "Could not read the result. Try a JPEG or PNG, or take the quiz.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="hero" id="start">
+        <div className="intro">
+          <div className="label kicker">
+            <span className="bar">
+              {[
+                "#D78C71",
+                "#BA5539",
+                "#E3AC44",
+                "#80844B",
+                "#347072",
+                "#263F56",
+              ].map((color) => (
+                <i key={color} style={{ background: color }} />
+              ))}
+            </span>
+            12-Season Color Analysis
+          </div>
+          <h1>
+            Find your
+            <br />
+            color season<span>.</span>
+          </h1>
+          <p className="lede">
+            Find your undertone and six signature colors for free. Center your
+            face in daylight or take the quiz.
+          </p>
+          <div className="panel upload">
+            <input
+              ref={input}
+              hidden
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) {
+                  if (quiz) setPhoto(file);
+                  else void analyze(file);
+                }
+              }}
+            />
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => input.current?.click()}
+            >
+              <Upload size={19} />
+              {busy
+                ? "Reading colors..."
+                : photo
+                  ? "Replace selfie"
+                  : "Upload a selfie"}
+              <ArrowRight size={19} />
+            </button>
+            <div className="privacy">
+              <ShieldCheck size={16} />
+              {PRIVACY}
+            </div>
+            <button
+              className="quiz row"
+              disabled={busy}
+              aria-expanded={quiz}
+              onClick={() => {
+                setQuiz(!quiz);
+                setPhoto(undefined);
+              }}
+            >
+              <ScanFace size={19} />
+              Take the 5-question quiz
+              <ChevronDown size={18} />
+            </button>
+            {quiz && (
+              <div className="questions">
+                <p>Use the quiz alone or add a selfie above.</p>
+                {questions.map(([q, ...choices], i) => (
+                  <fieldset key={q} disabled={busy}>
+                    <legend>
+                      {i + 1}. {q}
+                    </legend>
+                    {choices.map((c) => (
+                      <button
+                        key={c}
+                        aria-pressed={answers[i] === c}
+                        onClick={() => {
+                          const next = [...answers];
+                          next[i] = c;
+                          setAnswers(next);
+                        }}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </fieldset>
+                ))}
+                {photo && (
+                  <button className="text" onClick={() => setPhoto(undefined)}>
+                    Remove attached selfie
+                  </button>
+                )}
+                <button
+                  disabled={!complete || busy}
+                  className="primary"
+                  onClick={() => analyze(photo)}
+                >
+                  See my season{photo ? " with selfie" : ""}
+                </button>
+              </div>
+            )}
+            {error && <p role="alert">{error}</p>}
+          </div>
+          <a className="tip" href="#pricing">
+            One-time $15 Early Bird / $19 Standard. No subscription.
+          </a>
+        </div>
+        <div className="samples">
+          <div className="row sampleHead">
+            <span className="label">Sample passports</span>
+            <small>Select a profile to preview</small>
+          </div>
+          <div className="profiles">
+            {SAMPLE_PROFILES.map((p, i) => {
+              const s = findSeason(p.seasonId)!;
+              return (
+                <button
+                  className="profile panel"
+                  key={s.id}
+                  disabled={busy}
+                  aria-label={
+                    "Try Sample " +
+                    (i + 1) +
+                    ": " +
+                    (i ? "Menswear" : "Olive / Asian") +
+                    " (" +
+                    s.name +
+                    ")"
+                  }
+                  onClick={() => {
+                    track("sample_try", { season: s.id });
+                    show(s, p.mode);
+                  }}
+                >
+                  <div className="row serial">
+                    <code>{s.passportId}</code>
+                    <span className="stamp" aria-hidden="true" />
+                  </div>
+                  <Image
+                    priority
+                    src={i ? "/winter.png" : "/autumn.png"}
+                    width={480}
+                    height={540}
+                    sizes="(max-width:760px) 45vw, 260px"
+                    alt=""
+                  />
+                  <Bar season={s} />
+                  <div className="caption">
+                    <small>{i ? "Menswear" : "Olive / Asian"}</small>
+                    <h2>{s.name}</h2>
+                  </div>
+                  <div className="row try">
+                    Try Sample {i + 1}
+                    <ArrowUpRight size={19} />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      {season && (
+        <section className="panel result" id="passport" tabIndex={-1}>
+          <Bar season={season} />
+          <div className="inside">
+            <div className="row label">
+              <span>Free preview {local ? " / Local analysis" : ""}</span>
+              <code>{season.passportId}</code>
+            </div>
+            <h2>{season.name}</h2>
+            <p>{season.summary}</p>
+            <div className="diagnostics">
+              {["Undertone", "Value", "Chroma"].map((k, i) => (
+                <div key={k}>
+                  {k}
+                  <code>
+                    {
+                      [season.undertone, season.depthLevel, season.chromaLevel][
+                        i
+                      ]
+                    }
+                  </code>
+                </div>
+              ))}
+            </div>
+            <p>{season.oliveNote}</p>
+            <Palette season={season} />
+            <div className="tabs">
+              {(["womenswear", "menswear"] as const).map((m) => (
+                <button
+                  key={m}
+                  aria-pressed={mode === m}
+                  onClick={() => setMode(m)}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            <StyleNotes season={season} mode={mode} />
+            <button className="primary" onClick={() => downloadCard(season)}>
+              <Download size={18} />
+              Download 9:16 Share Card (PNG)
+            </button>
+          </div>
+        </section>
+      )}
+      <Pricing key={season?.id} season={season} focus={mode} />
+    </>
+  );
+}
+function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
+  const [status, setStatus] = useState("");
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        track("pricing_view");
+        observer.disconnect();
+      }
+    });
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, []);
+  async function checkout(tier: string) {
+    if (!season) {
+      setStatus(
+        "Choose a sample, upload a selfie, or take the quiz to select your report.",
+      );
+      return;
+    }
+    track("checkout_start", { tier, season: season.id, focus });
+    setStatus("Opening checkout...");
+    try {
+      const r = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ season: season.id, tier, focus }),
+      });
+      if (!r.ok) throw Error();
+      location.assign((await r.json()).url);
+    } catch {
+      setStatus("Could not open checkout. Please try again.");
+    }
+  }
+  return (
+    <section ref={ref} id="pricing">
+      <div className="row pricingTitle">
+        <h2>Color Passport pricing</h2>
+        <p>One-time $15 Early Bird / $19 Standard. No subscription.</p>
+      </div>
+      <div className="plans panel">
+        <div>
+          <div className="label">Free preview</div>
+          <h3>6 signature colors</h3>
+          <p>
+            <Check />
+            Season and undertone profile
+          </p>
+          <p>
+            <Check />
+            Wardrobe notes and 9:16 share card
+          </p>
+          <a href={season ? "#passport" : "#start"}>
+            {season ? "View your passport" : "Start for free"}{" "}
+            <ArrowRight size={16} />
+          </a>
+        </div>
+        <div>
+          <div className="label">
+            Full report {season ? " / " + season.name : ""}
+          </div>
+          <h3>30-Color 5-Page PDF</h3>
+          <p>
+            <Check />
+            Complete palette, pairings and colors to avoid
+          </p>
+          <p>
+            <Check />
+            Styling guides and pocket shopping card
+          </p>
+          <div className="actions">
+            {["early-bird", "standard"].map((tier, i) => (
+              <button
+                key={tier}
+                aria-describedby="test-label"
+                className={i ? "secondary" : "primary"}
+                disabled={status === "Opening checkout..."}
+                onClick={() => checkout(tier)}
+              >
+                {i ? "Standard" : "Early Bird"} <code>{i ? "$19" : "$15"}</code>
+              </button>
+            ))}
+          </div>
+          <small id="test-label">Stripe Test Mode · One-time payment</small>
+          {status && (
+            <p role="status">
+              {!season ? <a href="#start">{status}</a> : status}
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
