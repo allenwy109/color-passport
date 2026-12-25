@@ -1,3 +1,12 @@
+import { faqPageSchema, howToSchema } from "@/lib/schema";
+import { GEO_GUIDES } from "@/lib/geo-content";
+import {
+  Breadcrumb,
+  Instructions,
+  JsonLd,
+  Questions,
+} from "../structured-content";
+import { ScrollTable } from "../scroll-table";
 import { notFound } from "next/navigation";
 import { outfitGuides } from "../../lib/outfit-guides";
 import { OutfitGuide } from "../guide-details";
@@ -5,11 +14,10 @@ import { guides } from "../../lib/guides";
 import { SEASONS } from "../../lib/color-seasons";
 import { pageMetadata } from "../page-metadata";
 import { Bar } from "../palette";
-const pages = [...guides, ...outfitGuides];
+const pages = [...GEO_GUIDES, ...guides, ...outfitGuides];
 export const dynamic = "force-static";
 export const dynamicParams = false;
-export const generateStaticParams = () =>
-  pages.map((g) => ({ guide: g.slug }));
+export const generateStaticParams = () => pages.map((g) => ({ guide: g.slug }));
 type Props = { params: Promise<{ guide: string }> };
 async function lookup({ params }: Props) {
   const { guide } = await params;
@@ -22,23 +30,53 @@ export async function generateMetadata(props: Props) {
 export default async function Guide(props: Props) {
   const g = await lookup(props);
   if ("kind" in g) return <OutfitGuide guide={g} />;
-  const schema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: g.faq.map(({ question, answer }) => ({
-      "@type": "Question",
-      name: question,
-      acceptedAnswer: { "@type": "Answer", text: answer },
-    })),
-  };
+  if ("checklist" in g)
+    return (
+      <article>
+        <Breadcrumb title={g.title} path={"/" + g.slug} />
+        <JsonLd data={howToSchema(g.h1, g.description, g.checklist)} />
+        <JsonLd data={faqPageSchema(g.faq)} />
+        <div className="label">Tonefolio / Color guides</div>
+        <h1>{g.h1}</h1>
+        <p>{g.directAnswer}</p>
+        <ScrollTable {...g} />
+        {g.explanation && (
+          <section>
+            <h2>{g.explanationTitle}</h2>
+            {g.explanation.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+          </section>
+        )}
+        <Instructions
+          name={g.h1}
+          description={g.description}
+          steps={g.checklist}
+        />
+        {g.privacyNote && <p>{g.privacyNote}</p>}
+        <Questions faq={g.faq} />
+        <section>
+          <h2>Related guides and resources</h2>
+          <ul>
+            {g.relatedLinks.map((path) => (
+              <li key={path}>
+                <a href={path}>
+                  {path === "/"
+                    ? "Try the free color test"
+                    : path === "/privacy"
+                      ? "Privacy Policy"
+                      : pages.find((page) => "/" + page.slug === path)?.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </article>
+    );
   return (
     <article>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
-        }}
-      />
+      <Breadcrumb title={g.title} path={"/" + g.slug} />
+      <JsonLd data={faqPageSchema(g.faq)} />
       <div className="label">Tonefolio / Color guides</div>
       <h1>{g.h1}</h1>
       {g.sections.map(({ heading, points }, index) => (
@@ -77,15 +115,7 @@ export default async function Guide(props: Props) {
           {!points.length && <a href="/">Try the free selfie test</a>}
         </section>
       ))}
-      <section>
-        <h2>Frequently asked questions</h2>
-        {g.faq.map((f) => (
-          <div className="faq" key={f.question}>
-            <h3>{f.question}</h3>
-            <p>{f.answer}</p>
-          </div>
-        ))}
-      </section>
+      <Questions faq={g.faq} />
       <p>
         A selfie test is a fast starting point, not a replacement for in-person
         draping.

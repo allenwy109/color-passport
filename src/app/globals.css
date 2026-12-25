@@ -376,14 +376,30 @@ footer.wrap {
   flex-wrap: wrap;
 }
 footer {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr 2.4fr 1.1fr;
+  align-items: start;
+  font-size: 14px;
+  line-height: 1.45;
   gap: 30px;
+}
+.footerBrand {
+  display: grid;
+  gap: 10px;
+}
+.footerBrand strong {
+  font-size: 17px;
+}
+.footerBrand a {
+  color: var(--accent-primary);
+}
+footer .label {
+  margin-bottom: 18px;
 }
 .links {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px 32px;
+  gap: 12px 22px;
   font-size: 14px;
   color: var(--ink-secondary);
 }
@@ -493,8 +509,10 @@ article .bar {
   .profiles {
     gap: 10px;
   }
-  .pricingTitle,
   footer {
+    grid-template-columns: 1fr;
+  }
+  .pricingTitle {
     align-items: start;
     flex-direction: column;
   }
@@ -711,5 +729,101 @@ article .bar {
   .comparison, .outfit {
     grid-template-columns: 1fr;
     gap: 0;
+  }
+}
+
+.tools {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.secondary.copied {
+  color: var(--semantic-success);
+  border-color: var(--semantic-success);
+  background: #ecf7ef;
+}
+main > #how-it-works, main > #faq {
+  border-top: 1px solid var(--border-hairline);
+  padding: 48px 0;
+}
+main > #faq, main > #how-it-works ol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 40px;
+}
+main > #faq h2 {
+  grid-column: 1 / -1;
+}
+main > #how-it-works > h3 {
+  margin-top: 24px;
+}
+#how-it-works ol {
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+#how-it-works li {
+  counter-increment: step;
+  position: relative;
+  padding: 18px 0 0 44px;
+  border-top: 1px solid var(--border-hairline);
+}
+#how-it-works li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  color: var(--accent-primary);
+  font-family: var(--font-dm-mono), monospace;
+}
+#how-it-works li h3, main > section#faq h3 {
+  font-size: 22px;
+  margin: 0;
+}
+article {
+  overflow-wrap: anywhere;
+}
+.tableHint {
+  display: none;
+  color: var(--accent-primary);
+  font-size: 14px;
+}
+.tableScroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: 18px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: collapse;
+  text-align: left;
+  overflow-wrap: normal;
+}
+th, td {
+  padding: 14px;
+  vertical-align: top;
+}
+thead {
+  background: var(--accent-primary);
+  color: white;
+}
+tbody tr + tr {
+  border-top: 1px solid var(--border-soft);
+}
+@media (max-width: 780px) {
+  .tableHint {
+    display: block;
+  }
+  main > #faq, main > #how-it-works ol {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  article h1 {
+    font-size: clamp(34px, 10vw, 46px);
+  }
+  footer > div + div {
+    border-top: 1px solid var(--border-hairline);
+    padding-top: 24px;
   }
 }

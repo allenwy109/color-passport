@@ -1,3 +1,5 @@
+import { faqPageSchema } from "@/lib/schema";
+import { Breadcrumb, JsonLd, Questions } from "@/app/structured-content";
 import type { ReactNode } from "react";
 import { seasonPages, type FAQ } from "../lib/season-pages";
 import { outfitGuides } from "../lib/outfit-guides";
@@ -29,43 +31,24 @@ export function GuideDetails({
   faq,
   children,
   slug,
+  path,
 }: {
   title: string;
   intro: string;
   faq: FAQ[];
   children: ReactNode;
   slug: string;
+  path: string;
 }) {
-  const schema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faq.map(({ question, answer }) => ({
-      "@type": "Question",
-      name: question,
-      acceptedAnswer: { "@type": "Answer", text: answer },
-    })),
-  };
   return (
     <article>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
-        }}
-      />
+      <Breadcrumb title={title} path={path} />
+      <JsonLd data={faqPageSchema(faq)} />
       <div className="label">Tonefolio / Color guides</div>
       <h1>{title}</h1>
       <p>{intro}</p>
       {children}
-      <section>
-        <h2>Frequently asked questions</h2>
-        {faq.map(({ question, answer }) => (
-          <div className="faq" key={question}>
-            <h3>{question}</h3>
-            <p>{answer}</p>
-          </div>
-        ))}
-      </section>
+      <Questions faq={faq} />
       <a className="primary" href="/">
         Try the free selfie test
       </a>
@@ -101,7 +84,7 @@ export function OutfitGuide({
   guide: (typeof outfitGuides)[number];
 }) {
   return (
-    <GuideDetails {...g}>
+    <GuideDetails {...g} path={"/" + g.slug}>
       {g.kind === "compare" ? (
         <section className="comparison">
           {g.pair.map((slug) => {

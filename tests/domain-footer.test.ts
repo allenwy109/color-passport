@@ -28,6 +28,7 @@ it.each([
   const { metadata } = await import("../src/app/layout");
 
   expect(SITE).toBe(origin);
+  expect(sitemap()).toHaveLength(27);
   for (const { url } of sitemap()) expect(new URL(url).origin).toBe(origin);
   expect(robots().sitemap).toBe(origin + "/sitemap.xml");
   const base = metadata.metadataBase;
@@ -63,6 +64,7 @@ it("sends production return URLs to Stripe by default", async () => {
 it("credits Aiotfy in the rendered footer", async () => {
   const { default: Layout } = await import("../src/app/layout");
   const html = renderToStaticMarkup(Layout({ children: null }));
+  expect(html).toContain('href="mailto:tonefolio@aiotfy.com"');
   expect(html.match(/<footer\b[^>]*>(.*?)<\/footer>/s)?.[1]).toContain("by Aiotfy");
 });
 

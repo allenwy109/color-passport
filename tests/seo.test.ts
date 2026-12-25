@@ -1,3 +1,4 @@
+import { schemas } from "./json-ld";
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import sitemap from "../src/app/sitemap";
@@ -34,9 +35,13 @@ const extras = [
   "interview-outfit-colors-by-season",
   "wedding-guest-colors-by-season",
 ];
-it("lists exactly the home page, ten guides and twelve public palettes", () => {
+it("lists exactly the home page, privacy, thirteen guides and twelve public palettes", () => {
   const paths = [
     "",
+    "privacy",
+    "color-analysis-selfie-photo-tips",
+    "color-analysis-quiz-questions",
+    "neutral-undertone-color-season",
     ...guides.map((g) => g.slug),
     ...extras,
     ...seasons.map((s) => "seasons/" + s),
@@ -46,7 +51,7 @@ it("lists exactly the home page, ten guides and twelve public palettes", () => {
       .map((e) => e.url)
       .sort(),
   ).toEqual(paths.map((path) => origin + "/" + path).sort());
-  expect(sitemap()).toHaveLength(23);
+  expect(sitemap()).toHaveLength(27);
   expect(
     generateStaticParams()
       .map((p) => p.season)
@@ -80,7 +85,12 @@ it.each([...seasonPages, ...outfitGuides])(
       /tri[a]l|[\u2013\u2014]|tonefolio\.com/i,
     );
     expect(faq.length).toBeGreaterThanOrEqual(3);
-    const schema = JSON.parse(html.match(/<script[^>]*>(.*?)<\/script>/)![1]);
+    const blocks = schemas(html);
+    const schema = blocks.find((block) => block["@type"] === "FAQPage");
+    const trail = blocks.find((block) => block["@type"] === "BreadcrumbList");
+    expect(
+      trail.itemListElement.map((item: { item: string }) => item.item),
+    ).toEqual([origin + "/", origin + path]);
     expect(schema["@type"]).toBe("FAQPage");
     expect(schema.mainEntity).toEqual(
       faq.map(({ question, answer }) => ({

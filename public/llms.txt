@@ -1,0 +1,63 @@
+# Tonefolio by Aiotfy
+
+Tonefolio (https://tonefolio.aiotfy.com/) is a 12-season personal color guidance tool. Contact tonefolio@aiotfy.com.
+The preview is a starting point. It does not replace in-person draping and is not medical or dermatological advice.
+
+## Processing and privacy
+
+Photo processed in memory & deleted immediately
+
+The browser resizes and samples JPEG, PNG or WebP photos up to 2 MB. It sends the resized JPEG, skin and hair color statistics and optional 5-question quiz answers to same-origin /api/analyze. Quiz-only use is available. Tonefolio processes the photo in memory and deletes it immediately after analysis. Successful responses use Cache-Control: no-store. Tonefolio has no photo database or persistent image file storage.
+When enabled and within usage limits, vision analysis sends the resized JPEG and any quiz answers to OpenAI. The deletion statement applies to Tonefolio. OpenAI handles its copy under its own data policies.
+PostHog (posthog-js, US host https://us.i.posthog.com) uses persistence: "localStorage+cookie", person_profiles: "always" and capture_pageview: true for pageview and funnel analytics. No photos or face images are sent to PostHog.
+Stripe Checkout opens only when a user chooses to purchase the optional paid 5-page PDF report.
+
+## Canonical URLs
+
+- https://tonefolio.aiotfy.com/
+- https://tonefolio.aiotfy.com/privacy
+- https://tonefolio.aiotfy.com/color-analysis-selfie-photo-tips
+- https://tonefolio.aiotfy.com/color-analysis-quiz-questions
+- https://tonefolio.aiotfy.com/neutral-undertone-color-season
+- https://tonefolio.aiotfy.com/olive-skin-color-analysis
+- https://tonefolio.aiotfy.com/asian-skin-tone-color-palette
+- https://tonefolio.aiotfy.com/mens-seasonal-color-analysis
+- https://tonefolio.aiotfy.com/12-seasons-color-guide
+- https://tonefolio.aiotfy.com/warm-vs-cool-undertone-test
+- https://tonefolio.aiotfy.com/deep-autumn-vs-deep-winter
+- https://tonefolio.aiotfy.com/soft-autumn-vs-soft-summer
+- https://tonefolio.aiotfy.com/warm-autumn-vs-warm-spring
+- https://tonefolio.aiotfy.com/interview-outfit-colors-by-season
+- https://tonefolio.aiotfy.com/wedding-guest-colors-by-season
+- https://tonefolio.aiotfy.com/seasons/bright-spring
+- https://tonefolio.aiotfy.com/seasons/true-spring
+- https://tonefolio.aiotfy.com/seasons/light-spring
+- https://tonefolio.aiotfy.com/seasons/light-summer
+- https://tonefolio.aiotfy.com/seasons/true-summer
+- https://tonefolio.aiotfy.com/seasons/soft-summer
+- https://tonefolio.aiotfy.com/seasons/soft-autumn
+- https://tonefolio.aiotfy.com/seasons/true-autumn
+- https://tonefolio.aiotfy.com/seasons/deep-autumn
+- https://tonefolio.aiotfy.com/seasons/deep-winter
+- https://tonefolio.aiotfy.com/seasons/true-winter
+- https://tonefolio.aiotfy.com/seasons/bright-winter
+
+## Frequently asked questions
+
+Q: How does Tonefolio find a color season?
+A: Tonefolio (tonefolio.aiotfy.com) by Aiotfy can use a daylight selfie, a 5-question quiz, or both. The preview shows a season, an undertone profile, six signature colors, wardrobe notes and a 9:16 share card. Treat the result as a starting point, and compare it with a daylight draping check near a window.
+
+Q: What does the Tonefolio color quiz ask?
+A: The quiz asks five questions: which metal brightens your face, which white evens out your skin, how much contrast there is between your features, which shades frame your face best, and which colors make your eyes stand out. You can answer the quiz alone or add a selfie before you see the result.
+
+Q: How should I take a selfie for color analysis?
+A: Use natural daylight near a window, face the light and center your face in the frame. Turn off beauty filters, and keep bright clothing away from your chin where you can. Tonefolio accepts JPEG, PNG and WebP photos, and its homepage states that the photo is processed in memory and deleted immediately.
+
+Q: What is a neutral undertone?
+A: A neutral undertone sits between warm and cool, so both gold and silver can work near your face. When daylight color checks disagree, the result often points to a neutral undertone. Depth and clarity then help narrow the season, for example by comparing soft seasons or deep seasons with each other.
+
+Q: Does skin depth decide my color season?
+A: Any of the 12 seasons can appear on any skin tone, and skin depth alone does not decide the season. Compare undertone, depth and clarity together. Then check neighbor seasons that share one trait, such as Soft Autumn and Soft Summer, which share softness and differ in warmth.
+
+Q: Is a selfie color analysis the same as in-person draping?
+A: A selfie test is a fast starting point, and it does not replace in-person draping. Lighting, filters and surface tone such as a tan or redness can change how skin reads in a photo. If the selfie result and your daylight draping checks disagree, repeat the photo in even daylight and compare again.

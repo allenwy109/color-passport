@@ -32,7 +32,11 @@ export default async function SeasonPage(props: Props) {
   const alias =
     s.name === name ? "" : name + " is also called " + s.name + ". ";
   return (
-    <GuideDetails {...profile} intro={alias + s.summary}>
+    <GuideDetails
+      {...profile}
+      path={"/seasons/" + profile.slug}
+      intro={alias + s.summary}
+    >
       <Traits {...profile} />
       <p>{s.oliveNote}</p>
       <h2>Six signature colors</h2>

@@ -1,10 +1,26 @@
 import { DM_Sans, DM_Mono } from "next/font/google";
 import { BRAND, CONTACT, SITE } from "@/lib/brand";
+import { GEO_GUIDES } from "@/lib/geo-content";
+import { outfitGuides } from "@/lib/outfit-guides";
 import { guides } from "@/lib/guides";
 import { pageMetadata } from "./page-metadata";
 import { PostHogInit } from "./posthog-init";
 import { Views } from "./views";
 import "./globals.css";
+const tools = [
+  ["LocalLedger", "https://localledger.aiotfy.com/"],
+  ["W9Ready", "https://w9ready.aiotfy.com/"],
+  ["KitPick", "https://kitpick.aiotfy.com/"],
+  ["MemorialCard", "https://memorialcard.aiotfy.com/"],
+  ["StockLabel", "https://stocklabel.aiotfy.com/"],
+  ["DepositProof", "https://depositproof.aiotfy.com/"],
+  ["RedactLocal", "https://redact.aiotfy.com/"],
+  ["VisaTimeline", "https://visatimeline.aiotfy.com/"],
+  ["BundleIndex", "https://bundleindex.aiotfy.com/"],
+  ["BriefDeck", "https://briefdeck.aiotfy.com/"],
+  ["SeatPatch", "https://seatpatch.aiotfy.com/"],
+  ["Sutra", "https://sutravedic.com/"],
+];
 const sans = DM_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
@@ -41,26 +57,39 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               />
             </a>
             <nav>
-              <a href="#guides">Guides</a>
+              <a href="/#guides">Guides</a>
+              <a href="/privacy">Privacy</a>
               <a href="/#pricing">Pricing</a>
             </nav>
           </div>
         </header>
         <main className="wrap">{children}</main>
         <footer className="wrap" id="guides">
-          <div>
+          <div className="footerBrand">
             <strong>{BRAND}</strong>
-            <p>
-              <a href={"mailto:" + CONTACT}>{CONTACT}</a>
-            </p>
             <small>by Aiotfy</small>
+            <a href={"mailto:" + CONTACT}>{CONTACT}</a>
+            <a href="/privacy">Privacy Policy</a>
           </div>
-          <div className="links">
-            {guides.map((g) => (
-              <a key={g.slug} href={"/" + g.slug}>
-                {g.h1}
-              </a>
-            ))}
+          <div>
+            <h2 className="label">Guides</h2>
+            <div className="links">
+              {[...GEO_GUIDES, ...guides, ...outfitGuides].map((g) => (
+                <a key={g.slug} href={"/" + g.slug}>
+                  {"h1" in g ? g.h1 : g.title}
+                </a>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h2 className="label">More Aiotfy Tools</h2>
+            <div className="links tools">
+              {tools.map(([name, url]) => (
+                <a key={url} href={url}>
+                  {name}
+                </a>
+              ))}
+            </div>
           </div>
         </footer>
       </body>
