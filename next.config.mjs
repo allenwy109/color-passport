@@ -4,6 +4,6 @@ export default {
   devIndicators: false,
   experimental: { cpus: 2 },
   async rewrites() {
-    return [{ source: "/favicon.ico", destination: "/icon.svg" }];
+    return [{ source: "/favicon.ico", destination: "/favicon.svg" }];
   },
 };

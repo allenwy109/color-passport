@@ -92,7 +92,6 @@ code,
 }
 .row,
 nav,
-.logo,
 .kicker,
 .privacy,
 .tip,
@@ -114,37 +113,10 @@ header {
 header .row {
   height: 84px;
 }
-.logo {
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  gap: 7px;
-}
-.logo small {
-  font-size: 20px;
-  font-weight: 400;
-  letter-spacing: -0.04em;
-  color: var(--ink-secondary);
-}
-.logo span {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  transform: skew(-15deg);
-  margin: 0 6px 0 3px;
-}
-.logo i {
-  width: 7px;
-  height: 26px;
-  background: var(--accent-primary);
-}
-.logo i:first-child {
-  height: 18px;
-  opacity: 0.55;
-}
-.logo i:nth-child(2) {
-  height: 22px;
-  opacity: 0.78;
+.logo img {
+  display: block;
+  width: auto;
+  height: 40px;
 }
 nav {
   gap: 34px;
@@ -544,19 +516,8 @@ article .bar {
   header .row {
     height: 68px;
   }
-  .logo {
-    font-size: 19px;
-    gap: 4px;
-  }
-  .logo small {
-    font-size: 15px;
-  }
-  .logo span {
-    gap: 2px;
-    margin-right: 3px;
-  }
-  .logo i {
-    width: 5px;
+  .logo img {
+    height: 32px;
   }
   nav {
     gap: 14px;
@@ -658,9 +619,6 @@ article .bar {
   }
 }
 @media (max-width: 410px) {
-  .logo small {
-    font-size: 12px;
-  }
   nav {
     gap: 9px;
   }
@@ -689,9 +647,6 @@ article .bar {
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 350px) {
-  .logo span {
-    display: none;
-  }
   .privacy {
     font-size: 10px;
   }

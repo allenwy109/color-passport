@@ -16,6 +16,7 @@ const mono = DM_Mono({
   variable: "--font-dm-mono",
 });
 export const metadata = {
+  icons: { icon: "/favicon.svg" },
   metadataBase: new URL(SITE),
   ...pageMetadata(
     BRAND,
@@ -32,12 +33,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <header>
           <div className="wrap row">
             <a href="/" className="logo">
-              <span aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-              Tonefolio <small>· Color Passport</small>
+              <img
+                src="/logo-lockup-light.svg"
+                alt="Tonefolio"
+                width={198}
+                height={64}
+              />
             </a>
             <nav>
               <a href="#guides">Guides</a>
