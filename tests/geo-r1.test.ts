@@ -56,7 +56,7 @@ function checkContent(
 ) {
   expect(html).not.toMatch(forbidden);
   const blocks = schemas(html);
-  expect(blocks).toHaveLength(3);
+  expect(blocks).toHaveLength(how === HOME_HOWTO ? 4 : 3);
   const visible = html
     .replace(/<script[^>]*>.*?<\/script>/gs, "")
     .replaceAll("&amp;", "&");
