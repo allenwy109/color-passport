@@ -14,33 +14,35 @@ Stripe Checkout opens only when a user chooses to purchase the optional paid 5-p
 
 ## Canonical URLs
 
-- https://tonefolio.aiotfy.com/
-- https://tonefolio.aiotfy.com/privacy
-- https://tonefolio.aiotfy.com/color-analysis-selfie-photo-tips
-- https://tonefolio.aiotfy.com/color-analysis-quiz-questions
-- https://tonefolio.aiotfy.com/neutral-undertone-color-season
-- https://tonefolio.aiotfy.com/olive-skin-color-analysis
-- https://tonefolio.aiotfy.com/asian-skin-tone-color-palette
-- https://tonefolio.aiotfy.com/mens-seasonal-color-analysis
-- https://tonefolio.aiotfy.com/12-seasons-color-guide
-- https://tonefolio.aiotfy.com/warm-vs-cool-undertone-test
-- https://tonefolio.aiotfy.com/deep-autumn-vs-deep-winter
-- https://tonefolio.aiotfy.com/soft-autumn-vs-soft-summer
-- https://tonefolio.aiotfy.com/warm-autumn-vs-warm-spring
-- https://tonefolio.aiotfy.com/interview-outfit-colors-by-season
-- https://tonefolio.aiotfy.com/wedding-guest-colors-by-season
-- https://tonefolio.aiotfy.com/seasons/bright-spring
-- https://tonefolio.aiotfy.com/seasons/true-spring
-- https://tonefolio.aiotfy.com/seasons/light-spring
-- https://tonefolio.aiotfy.com/seasons/light-summer
-- https://tonefolio.aiotfy.com/seasons/true-summer
-- https://tonefolio.aiotfy.com/seasons/soft-summer
-- https://tonefolio.aiotfy.com/seasons/soft-autumn
-- https://tonefolio.aiotfy.com/seasons/true-autumn
-- https://tonefolio.aiotfy.com/seasons/deep-autumn
-- https://tonefolio.aiotfy.com/seasons/deep-winter
-- https://tonefolio.aiotfy.com/seasons/true-winter
-- https://tonefolio.aiotfy.com/seasons/bright-winter
+- [Tonefolio Home](https://tonefolio.aiotfy.com/)
+- [Privacy Policy](https://tonefolio.aiotfy.com/privacy)
+- [How to Take a Selfie for Color Analysis](https://tonefolio.aiotfy.com/color-analysis-selfie-photo-tips)
+- [The 5 Questions Behind a Color Season Quiz](https://tonefolio.aiotfy.com/color-analysis-quiz-questions)
+- [Neutral Undertone and Color Season](https://tonefolio.aiotfy.com/neutral-undertone-color-season)
+- [How to Use a Color Analysis Sample Profile](https://tonefolio.aiotfy.com/color-analysis-sample-profile)
+- [How Hair Dye, Makeup and Surface Tone Affect a Color Analysis Photo](https://tonefolio.aiotfy.com/hair-dye-makeup-color-analysis-photo)
+- [Olive Skin Color Analysis](https://tonefolio.aiotfy.com/olive-skin-color-analysis)
+- [Asian Skin Tone Color Palette](https://tonefolio.aiotfy.com/asian-skin-tone-color-palette)
+- [Mens Seasonal Color Analysis](https://tonefolio.aiotfy.com/mens-seasonal-color-analysis)
+- [12 Seasons Color Guide](https://tonefolio.aiotfy.com/12-seasons-color-guide)
+- [Warm vs Cool Undertone Test](https://tonefolio.aiotfy.com/warm-vs-cool-undertone-test)
+- [Deep Autumn vs Deep Winter](https://tonefolio.aiotfy.com/deep-autumn-vs-deep-winter)
+- [Soft Autumn vs Soft Summer](https://tonefolio.aiotfy.com/soft-autumn-vs-soft-summer)
+- [Warm Autumn vs Warm Spring](https://tonefolio.aiotfy.com/warm-autumn-vs-warm-spring)
+- [Interview Outfit Colors by Season](https://tonefolio.aiotfy.com/interview-outfit-colors-by-season)
+- [Wedding Guest Colors by Season](https://tonefolio.aiotfy.com/wedding-guest-colors-by-season)
+- [Bright Spring Color Palette](https://tonefolio.aiotfy.com/seasons/bright-spring)
+- [True Spring Color Palette](https://tonefolio.aiotfy.com/seasons/true-spring)
+- [Light Spring Color Palette](https://tonefolio.aiotfy.com/seasons/light-spring)
+- [Light Summer Color Palette](https://tonefolio.aiotfy.com/seasons/light-summer)
+- [True Summer Color Palette](https://tonefolio.aiotfy.com/seasons/true-summer)
+- [Soft Summer Color Palette](https://tonefolio.aiotfy.com/seasons/soft-summer)
+- [Soft Autumn Color Palette](https://tonefolio.aiotfy.com/seasons/soft-autumn)
+- [True Autumn Color Palette](https://tonefolio.aiotfy.com/seasons/true-autumn)
+- [Deep Autumn Color Palette](https://tonefolio.aiotfy.com/seasons/deep-autumn)
+- [Deep Winter Color Palette](https://tonefolio.aiotfy.com/seasons/deep-winter)
+- [True Winter Color Palette](https://tonefolio.aiotfy.com/seasons/true-winter)
+- [Bright Winter Color Palette](https://tonefolio.aiotfy.com/seasons/bright-winter)
 
 ## Frequently asked questions
 
@@ -61,3 +63,9 @@ A: Any of the 12 seasons can appear on any skin tone, and skin depth alone does 
 
 Q: Is a selfie color analysis the same as in-person draping?
 A: A selfie test is a fast starting point, and it does not replace in-person draping. Lighting, filters and surface tone such as a tan or redness can change how skin reads in a photo. If the selfie result and your daylight draping checks disagree, repeat the photo in even daylight and compare again.
+
+Q: What can I preview with a Tonefolio sample profile before uploading a photo?
+A: Selecting Olive / Asian: Warm Autumn or Menswear: Deep Winter under Sample passports opens a complete preview showing the season, undertone profile, six signature shades, wardrobe notes and 9:16 PNG share card without sending a photo to /api/analyze.
+
+Q: How do hair dye, makeup, a tan or surface redness affect a color analysis selfie?
+A: Dyed hair, foundation, bronzer, bright lipstick, a temporary tan or surface redness can shift how undertone and contrast appear in a photo. Pull dyed hair back, photograph bare skin in indirect window daylight with no filters and cross-check with the 5-question quiz and a daylight fabric test.

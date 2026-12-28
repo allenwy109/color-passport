@@ -28,14 +28,15 @@ it.each([
   const { metadata } = await import("../src/app/layout");
 
   expect(SITE).toBe(origin);
-  expect(sitemap()).toHaveLength(27);
+  expect(sitemap()).toHaveLength(29);
   for (const { url } of sitemap()) expect(new URL(url).origin).toBe(origin);
   expect(robots().sitemap).toBe(origin + "/sitemap.xml");
   const base = metadata.metadataBase;
   expect(base?.href).toBe(origin + "/");
-  for (const url of [metadata.alternates?.canonical, metadata.openGraph?.url]) {
-    expect(new URL(String(url), base!).href).toBe(origin + "/");
-  }
+  const { default: Home } = await import("../src/app/page");
+  const homeHtml = renderToStaticMarkup(Home());
+  expect(homeHtml).toContain('rel="canonical" href="' + origin + '/"');
+  expect(homeHtml).toContain('property="og:url" content="' + origin + '/"');
 });
 
 it("sends production return URLs to Stripe by default", async () => {

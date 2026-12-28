@@ -320,4 +320,180 @@ export const GEO_GUIDES = [
       "/deep-autumn-vs-deep-winter",
     ],
   },
+  {
+    slug: "color-analysis-sample-profile",
+    title: "How to Use a Color Analysis Sample Profile to Preview Your Result Page",
+    h1: "How to Use a Color Analysis Sample Profile to Preview Your Result Page",
+    description:
+      "Inspect a Tonefolio sample passport before uploading a selfie. See how the season, undertone profile, six signature colors, wardrobe notes and 9:16 share card work.",
+    directAnswer:
+      "Select a Tonefolio sample passport on the homepage to preview a complete 12-season result page without uploading a photo or answering the quiz. The preview shows the assigned season, undertone profile, six signature shades, womenswear or menswear wardrobe notes and a 9:16 PNG share card so you can inspect the layout first.",
+    checklist: [
+      {
+        name: "Open the Sample passports section on the homepage",
+        text: "Scroll to Sample passports on tonefolio.aiotfy.com and choose either Olive / Asian: Warm Autumn (womenswear) or Menswear: Deep Winter to load an instant preview.",
+      },
+      {
+        name: "Inspect the season card and six signature shades",
+        text: "Review how the preview displays the season name, undertone, depth, contrast, six signature color swatches and curated womenswear or menswear styling notes.",
+      },
+      {
+        name: "Test the 9:16 PNG share card and copy link actions",
+        text: "Preview how the 9:16 share card formats your six signature colors so you know what is included in the free preview before running your own analysis.",
+      },
+      {
+        name: "Switch to the 5-question quiz or a daylight selfie",
+        text: "When you are ready for your own reading, answer the 5-question quiz or upload a daylight JPEG, PNG or WebP selfie for in-memory analysis at same-origin /api/analyze.",
+      },
+    ],
+    tableTitle: "Sample profile preview troubleshooting",
+    headers: ["Symptom", "Likely cause", "What to check or fix"],
+    rows: [
+      [
+        "Sample profile shows Warm Autumn or Deep Winter instead of my own season",
+        "Sample passports are fixed demo profiles built to preview the result layout",
+        "Run the 5-question quiz or upload a daylight selfie to generate a personal season reading",
+      ],
+      [
+        "Wardrobe notes display menswear styling when I want womenswear",
+        "The Deep Winter sample defaults to menswear mode while Warm Autumn defaults to womenswear",
+        "Select the other sample profile or switch between womenswear and menswear before running your own test",
+      ],
+      [
+        "Unsure whether browsing a sample profile uploads personal data",
+        "Sample profiles load built-in demo data without sending a photo to /api/analyze",
+        "Explore both sample passports freely; photos are only sent to /api/analyze when you submit your own selfie, and Tonefolio uses PostHog for pageview and funnel analytics without any face images",
+      ],
+      [
+        "Share card image does not match my personal coloring",
+        "The downloaded 9:16 PNG came from the active sample passport",
+        "Complete the quiz or selfie analysis first, then download your own 9:16 PNG share card",
+      ],
+    ],
+    explanationTitle: "What the sample profile preview shows",
+    explanation: [
+      "Tonefolio includes two built-in sample passports on the homepage: Olive / Asian: Warm Autumn in womenswear mode and Menswear: Deep Winter in menswear mode. Clicking either card opens the full free preview panel immediately so you can inspect the season summary, undertone profile, six signature shades, wardrobe notes and 9:16 share card format without submitting a photo.",
+      "Using a sample profile does not send an image to /api/analyze. When you later upload a JPEG, PNG or WebP selfie, the browser resizes and samples the image and posts it to same-origin /api/analyze where the photo is processed in memory and deleted immediately.",
+    ],
+    privacyNote:
+      PRIVACY +
+      ". Sample profiles load built-in demo data without posting a photo; personal selfie submissions go to same-origin /api/analyze, and PostHog records aggregate pageview and funnel events with no photos.",
+    faq: [
+      {
+        question: "Does clicking a Tonefolio sample profile upload anything to /api/analyze?",
+        answer:
+          "No. Both built-in sample passports load demo season data directly so you can inspect the result layout without submitting a photo. Only your own selfie or quiz submission posts to same-origin /api/analyze, where the photo is processed in memory and deleted immediately.",
+      },
+      {
+        question: "What is included in the sample profile result page?",
+        answer:
+          "The sample preview displays the assigned color season, undertone, depth and contrast metrics, six signature color swatches, womenswear or menswear wardrobe notes and the 9:16 PNG share card layout.",
+      },
+      {
+        question: "Can I take the Tonefolio color test without uploading a photo at all?",
+        answer:
+          "Yes. After reviewing a sample profile, you can run the 5-question color season quiz directly without uploading a selfie, or combine a daylight selfie with the quiz answers.",
+      },
+      {
+        question: "Which two sample profiles are available on the Tonefolio homepage?",
+        answer:
+          "Tonefolio includes Olive / Asian: Warm Autumn in womenswear mode and Menswear: Deep Winter in menswear mode so visitors can compare both warm and cool-neutral seasons across both wardrobe modes.",
+      },
+    ],
+    relatedLinks: [
+      "/",
+      "/color-analysis-selfie-photo-tips",
+      "/color-analysis-quiz-questions",
+      "/12-seasons-color-guide",
+      "/privacy",
+    ],
+  },
+  {
+    slug: "hair-dye-makeup-color-analysis-photo",
+    title: "How Hair Dye, Makeup and Surface Tone Affect a Color Analysis Photo",
+    h1: "How Hair Dye, Makeup and Surface Tone Affect a Color Analysis Photo",
+    description:
+      "Learn why dyed hair, foundation, bronzer, a tan or surface redness can shift a selfie color season reading and how to prepare a cleaner daylight photo.",
+    directAnswer:
+      "Dyed hair, heavy makeup, a recent tan or surface redness can shift how your undertone and contrast read in a selfie. Pull colored hair back, remove strong foundation or filters, face indirect window daylight and compare the preview with the five-question quiz and a daylight fabric check before settling on a season.",
+    checklist: [
+      {
+        name: "Pull dyed hair back from your face",
+        text: "Tie back or cover strongly dyed hair with a neutral band so artificial warmth or cool ash tones do not skew the contrast and undertone read around your cheeks.",
+      },
+      {
+        name: "Skip foundation, bronzer and heavy lip color",
+        text: "Take the photo on bare skin where possible, because tinted foundation, warm bronzer or bright lipstick can push a cool undertone toward warm or shift apparent clarity.",
+      },
+      {
+        name: "Shoot in even indirect window daylight",
+        text: "Face a daylight window with beauty filters turned off so natural skin undertone is separated from lamp color casts, harsh shadows or temporary surface redness.",
+      },
+      {
+        name: "Cross-check the photo result with the 5-question quiz and draping",
+        text: "If you have a seasonal tan, rosacea or dyed hair you cannot hide, pair your selfie with the 5-question quiz and compare neighbor seasons against real fabrics in daylight.",
+      },
+    ],
+    tableTitle: "Hair dye, makeup and surface tone troubleshooting",
+    headers: ["Symptom", "Likely cause", "What to check or fix"],
+    rows: [
+      [
+        "Cool skin reads as a warm season after uploading a selfie",
+        "Warm hair dye, golden bronzer or yellow indoor lighting added warmth near the cheeks",
+        "Pull dyed hair back, wash off bronzer and retake the photo facing indirect window daylight",
+      ],
+      [
+        "Result jumps between soft and bright seasons on different days",
+        "Bold lipstick, dark eye makeup or camera beauty presets altered natural contrast",
+        "Turn off all camera filters, shoot on bare skin and verify contrast with the 5-question quiz",
+      ],
+      [
+        "Surface redness or flushing makes undertone look cool or pink",
+        "Temporary redness sits on the surface and can mask warm or olive undertone underneath",
+        "Wait until flushing settles, check the jaw and neck in daylight and compare neutral neighbor seasons",
+      ],
+      [
+        "Summer tan shifts a light season toward a deeper season",
+        "Surface depth darkened temporarily while underlying undertone stayed the same",
+        "Check your year-round natural contrast in the quiz and drape both neighbor seasons near a window",
+      ],
+    ],
+    explanationTitle: "Separating surface color from underlying undertone",
+    explanation: [
+      "A photo-based color reading estimates undertone, depth and clarity from the pixels around your face and hair. Artificial pigment from hair dye, warm foundation, self-tanner or bold makeup changes those pixels and can pull the preview toward an adjacent season.",
+      "Because Tonefolio is a starting point and does not replace in-person draping, the cleanest signal comes from bare skin in indirect window daylight with dyed hair pulled back. When you submit a JPEG, PNG or WebP photo, the browser resizes and samples it before posting to same-origin /api/analyze, where the photo is processed in memory and deleted immediately.",
+    ],
+    privacyNote:
+      PRIVACY +
+      ". Uploaded photos are resized and sampled in your browser and posted to same-origin /api/analyze with Cache-Control: no-store; PostHog tracks aggregate pageviews and funnel steps with no face images.",
+    faq: [
+      {
+        question: "Should I cover dyed hair before taking a color analysis selfie?",
+        answer:
+          "Yes. Pull dyed hair back or cover it with a neutral band so artificial gold, copper, jet black or ash tones do not shift the apparent contrast and undertone around your face.",
+      },
+      {
+        question: "Can I wear foundation or concealer in a color analysis photo?",
+        answer:
+          "Bare skin gives the clearest reading. Foundation, bronzer, blush and tinted sunscreen add their own undertone pigment, which can nudge a photo analysis toward the wrong warm or cool family.",
+      },
+      {
+        question: "Does a tan or surface redness change my true color season?",
+        answer:
+          "No, your underlying undertone stays consistent even when a tan deepens your surface tone or redness appears on your cheeks. Because surface color can still affect a photo reading, cross-check your result with the 5-question quiz and a daylight fabric test.",
+      },
+      {
+        question: "How does Tonefolio handle my selfie when I retake a photo?",
+        answer:
+          "Each submitted photo is resized in your browser and sent to same-origin /api/analyze, where it is processed in memory and deleted immediately. Tonefolio keeps no photo database or persistent image storage.",
+      },
+    ],
+    relatedLinks: [
+      "/",
+      "/color-analysis-selfie-photo-tips",
+      "/neutral-undertone-color-season",
+      "/olive-skin-color-analysis",
+      "/privacy",
+    ],
+  },
 ];

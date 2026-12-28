@@ -11,8 +11,11 @@ import { Instructions, JsonLd, Questions } from "./structured-content";
 
 export default function Home() {
   const { name, description, steps } = HOME_HOWTO;
+  const homeUrl = SITE.replace(/\/$/, "") + "/";
   return (
     <>
+      <link rel="canonical" href={homeUrl} />
+      <meta property="og:url" content={homeUrl} />
       <JsonLd data={softwareApplicationSchema(SITE)} />
       <JsonLd data={howToSchema(name, description, steps)} />
       <JsonLd data={faqPageSchema(HOME_FAQS)} />

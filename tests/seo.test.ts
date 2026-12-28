@@ -42,6 +42,8 @@ it("lists exactly the home page, privacy, thirteen guides and twelve public pale
     "color-analysis-selfie-photo-tips",
     "color-analysis-quiz-questions",
     "neutral-undertone-color-season",
+    "color-analysis-sample-profile",
+    "hair-dye-makeup-color-analysis-photo",
     ...guides.map((g) => g.slug),
     ...extras,
     ...seasons.map((s) => "seasons/" + s),
@@ -51,7 +53,7 @@ it("lists exactly the home page, privacy, thirteen guides and twelve public pale
       .map((e) => e.url)
       .sort(),
   ).toEqual(paths.map((path) => origin + "/" + path).sort());
-  expect(sitemap()).toHaveLength(27);
+  expect(sitemap()).toHaveLength(29);
   expect(
     generateStaticParams()
       .map((p) => p.season)

@@ -90,8 +90,8 @@ function checkContent(
 it("publishes the complete canonical inventory and core answers", () => {
   const text = readFileSync("public/llms.txt", "utf8");
   disclosures(text);
-  const urls = Array.from(text.matchAll(/^- (https:\/\/\S+)$/gm), (m) => m[1]);
-  expect(new Set(urls).size).toBe(27);
+  const urls = Array.from(text.matchAll(/^- \[[^\]]+\]\((https:\/\/[^)]+)\)$/gm), (m) => m[1]);
+  expect(new Set(urls).size).toBe(29);
   expect(urls.sort()).toEqual(
     sitemap()
       .map((s) => s.url)
@@ -129,7 +129,7 @@ it.each(GEO_GUIDES)(
   "renders $slug with matching instructions, table, links and FAQs",
   async (g) => {
     const params = Promise.resolve({ guide: g.slug });
-    expect(generateStaticParams()).toHaveLength(13);
+    expect(generateStaticParams()).toHaveLength(15);
     expect(generateStaticParams()).toContainEqual({ guide: g.slug });
     expect((await generateMetadata({ params })).alternates?.canonical).toBe(
       "/" + g.slug,
@@ -230,3 +230,38 @@ it.each([
     expect(field.remove).toHaveBeenCalledOnce();
   },
 );
+
+it("passes CL-019 Wave 2 gates for new guides and homepage canonical P2", async () => {
+  const wave2Slugs = [
+    "color-analysis-sample-profile",
+    "hair-dye-makeup-color-analysis-photo",
+  ];
+  for (const slug of wave2Slugs) {
+    const g = GEO_GUIDES.find((item) => item.slug === slug);
+    expect(g).toBeDefined();
+    const words = g!.directAnswer.trim().split(/\s+/).filter(Boolean);
+    expect(words.length).toBeGreaterThanOrEqual(40);
+    expect(words.length).toBeLessThanOrEqual(60);
+    expect(g!.headers).toEqual(["Symptom", "Likely cause", "What to check or fix"]);
+    expect(g!.relatedLinks).toContain("/");
+    expect(g!.relatedLinks.some((p) => p.includes("pricing"))).toBe(false);
+    const html = render(await Guide({ params: Promise.resolve({ guide: slug }) }));
+    const visible = html.replace(/<script[^>]*>.*?<\/script>/gs, "").replace(/<[^>]+>/g, " ");
+    expect(visible).not.toMatch(/[\u2013\u2014!$]|\b(?:price|prices|pricing|offers|trial|HIPAA|SOC\s*2|GDPR|ROI)\b|\.pages\.dev|\.vercel\.app|0 bytes\s+uploaded|zero[- ]upload|100%\s+browser-local/i);
+  }
+  const homeRendered = render(Home());
+  expect(homeRendered).toContain('rel="canonical" href="https://tonefolio.aiotfy.com/"');
+  expect(homeRendered).toContain('property="og:url" content="https://tonefolio.aiotfy.com/"');
+  const builtHomePath = ".next/server/app/index.html";
+  const { existsSync } = await import("node:fs");
+  if (existsSync(builtHomePath)) {
+    const homeHtml = readFileSync(builtHomePath, "utf8");
+    expect(homeHtml).toContain('rel="canonical" href="https://tonefolio.aiotfy.com/"');
+    expect(homeHtml).toContain('property="og:url" content="https://tonefolio.aiotfy.com/"');
+    for (const slug of wave2Slugs) {
+      const gHtml = readFileSync(".next/server/app/" + slug + ".html", "utf8");
+      expect(gHtml).toContain('rel="canonical" href="https://tonefolio.aiotfy.com/' + slug + '"');
+      expect(gHtml).toContain('property="og:url" content="https://tonefolio.aiotfy.com/' + slug + '"');
+    }
+  }
+});
