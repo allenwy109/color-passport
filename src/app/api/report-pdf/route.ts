@@ -15,3 +15,20 @@ export async function GET(req: Request) {
     },
   });
 }
+
+import {findSeason} from "@/lib/color-seasons";
+export async function POST(req:Request){
+  const api=process.env.NEXT_PUBLIC_BILLING_SANDBOX;
+  const deny=()=>new Response("Sandbox access required",{status:403});
+  if(!api||!/^https:\/\/[a-z0-9-]+\.aiotfy\.com$/.test(api)||req.headers.get("origin")!=="https://tonefolio.aiotfy.com")return deny();
+  const a=await req.json().catch(()=>null);
+  const season=findSeason(a?.workspace);
+  if(!season||!["early","standard"].includes(a.sku))return deny();
+  const res=await fetch(api+"/v1/account/activate",{method:"POST",redirect:"error",cache:"no-store",
+    headers:{"Content-Type":"application/json",Origin:"https://tonefolio.aiotfy.com"},
+    body:JSON.stringify({product:"tonefolio",id:a.id,token:a.token,sku:a.sku,workspace:season.id})});
+  if(!res.ok)return deny();
+  const grant=await res.json();
+  if(!grant.sandbox||grant.workspace!==season.id||grant.sku!==a.sku)return deny();
+  return new Response(new Uint8Array(await generateColorPassportPdf(season)),{headers:{"Content-Type":"application/pdf","Cache-Control":"private, no-store"}});
+}
