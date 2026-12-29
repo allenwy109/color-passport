@@ -1,3 +1,15 @@
+// Check at collection, after asynchronous SDK loading and again before sending.
+function permitted(): boolean {
+  try {
+    return typeof window !== "undefined" &&
+      process.env.NEXT_PUBLIC_HQ_ENABLED === "true" &&
+      !process.env.NEXT_PUBLIC_BILLING_SANDBOX &&
+      window.location.origin === "https://tonefolio.aiotfy.com" &&
+      window.navigator.doNotTrack !== "1" &&
+      !(window.navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl &&
+      window.localStorage.getItem("aiotfy:hq:consent") === "yes";
+  } catch { return false; }
+}
 export const EVENTS = [
   "page_view",
   "sample_try",
@@ -23,12 +35,19 @@ const site = "tonefolio";
 
 async function loadPostHog(key: string) {
   const { default: posthog } = await import("posthog-js");
+  if (!permitted()) return;
   posthog.init(key, {
     api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
-    person_profiles: "always",
-    capture_pageview: true,
-    persistence: "localStorage+cookie",
-    respect_dnt: false,
+    person_profiles: "never",
+    persistence: "memory",
+    respect_dnt: true,
+    autocapture: false,
+    capture_pageview: false,
+    capture_pageleave: false,
+    disable_surveys: true,
+    disable_session_recording: true,
+    request_batching: false,
+    before_send: event => permitted() ? event : null,
     loaded: (client) => client.register({ site }),
   });
   posthog.register({ site });
@@ -38,7 +57,7 @@ async function loadPostHog(key: string) {
 let client: Promise<Window["posthog"]> | undefined;
 
 export function initPostHog() {
-  if (typeof window === "undefined") return;
+  if (!permitted()) return;
   if (client) return client;
   if (window.posthog) return Promise.resolve(window.posthog);
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
@@ -54,14 +73,14 @@ async function capture(event: EventName, props: Props) {
       return;
     }
     const posthog = await initPostHog();
-    posthog?.capture(event, props);
+    if (permitted()) posthog?.capture(event, props);
   } catch {
     // Analytics failures must not interrupt the funnel.
   }
 }
 
 export function track(event: EventName, props: Props = {}) {
-  if (typeof window === "undefined") return;
+  if (!permitted()) return;
   const properties = { ...props, site };
   const entry = { ...properties, event };
   (window.__colorPassportEvents ??= []).push(entry);

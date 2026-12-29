@@ -9,7 +9,9 @@ vi.mock("posthog-js", () => ({ default: posthog }));
 
 beforeEach(() => {
   vi.resetModules();
-  vi.stubGlobal("window", {});
+  vi.stubEnv("NEXT_PUBLIC_HQ_ENABLED","true")
+  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX","")
+  vi.stubGlobal("window",{location:{origin:"https://tonefolio.aiotfy.com"},navigator:{},localStorage:{getItem:()=>"yes"}});
   vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", undefined);
   vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", undefined);
 });
@@ -57,10 +59,16 @@ it.each([
   await ready;
   expect(posthog.init).toHaveBeenCalledExactlyOnceWith("mock", {
     api_host: expected,
-    person_profiles: "always",
-    capture_pageview: true,
-    persistence: "localStorage+cookie",
-    respect_dnt: false,
+    person_profiles: "never",
+    persistence: "memory",
+    respect_dnt: true,
+    autocapture: false,
+    capture_pageview: false,
+    capture_pageleave: false,
+    disable_surveys: true,
+    disable_session_recording: true,
+    request_batching: false,
+    before_send: expect.any(Function),
     loaded: expect.any(Function),
   });
   expect(posthog.register).toHaveBeenCalledExactlyOnceWith({ site: "tonefolio" });
@@ -101,3 +109,21 @@ it("skips configured analytics on the server", async () => {
   await vi.dynamicImportSettled();
   expect(posthog.init).not.toHaveBeenCalled();
 });
+
+it.each(["unset","declined","gpc","dnt","sandbox","wrong origin","withdrawn"])("stops legacy analytics: %s", async mode=>{
+  vi.stubEnv("NEXT_PUBLIC_HQ_ENABLED","true")
+  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX",mode==="sandbox"?"https://sandbox.invalid":"")
+  vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY","fixture")
+  let consent=mode==="unset"?null:mode==="declined"?"no":"yes"
+  vi.stubGlobal("window",{location:{origin:mode==="wrong origin"?"https://example.invalid":"https://tonefolio.aiotfy.com"},navigator:{doNotTrack:mode==="dnt"?"1":"0",globalPrivacyControl:mode==="gpc"},localStorage:{getItem:()=>consent}})
+  const mod=await import("../src/lib/telemetry")
+  await mod.initPostHog()
+  if(mode==="withdrawn"){
+    consent="no"
+    expect(posthog.init.mock.calls[0][1].before_send({properties:{}})).toBeNull()
+    posthog.capture.mockClear()
+  } else expect(posthog.init).not.toHaveBeenCalled()
+  mod.track("sample_try")
+  await vi.dynamicImportSettled()
+  expect(posthog.capture).not.toHaveBeenCalled()
+})

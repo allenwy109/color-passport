@@ -19,11 +19,14 @@ const tiers = [
 ] as const;
 
 beforeEach(() => {
-  vi.stubGlobal("window", { posthog: { capture } });
+  vi.stubEnv("NEXT_PUBLIC_HQ_ENABLED","true");
+  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX","");
+  vi.stubGlobal("window", {location:{origin:"https://tonefolio.aiotfy.com"},navigator:{},localStorage:{getItem:()=>"yes"}, posthog: { capture } });
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
 
