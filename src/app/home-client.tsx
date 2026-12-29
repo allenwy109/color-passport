@@ -1,4 +1,5 @@
 "use client";
+import {hqEvent} from "../app/HqControls";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -43,7 +44,7 @@ export default function HomeClient() {
     degraded = false,
   ) {
     setPhoto(undefined);
-    setSeason(s);
+    setSeason(s); hqEvent(source==='sample'?'sample':'import'); hqEvent('result');
     setMode(focus);
     setLocal(degraded);
     setError("");
@@ -308,7 +309,7 @@ export default function HomeClient() {
               </a>
               <button
                 className="secondary"
-                onClick={() => downloadCard(season)}
+                onClick={async()=>{await downloadCard(season);hqEvent('export')}}
               >
                 <Download size={18} /> Download 9:16 Share Card (PNG)
               </button>
@@ -400,7 +401,7 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
       );
       return;
     }
-    funnel.checkout(tier, season.id, focus);
+    funnel.checkout(tier, season.id, focus); hqEvent('checkout_click');
     setStatus("Opening checkout...");
     try {
       const r = await fetch("/api/checkout", {
@@ -409,7 +410,7 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
         body: JSON.stringify({ season: season.id, tier, focus }),
       });
       if (!r.ok) throw Error();
-      location.assign((await r.json()).url);
+      const dest=(await r.json()).url; hqEvent('checkout_open');location.assign(dest);
     } catch {
       setStatus("Could not open checkout. Please try again.");
     }
