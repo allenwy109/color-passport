@@ -345,7 +345,7 @@ function SharePrompt({ season }: { season: Season }) {
     <div className="sharePrompt">
       <h3>Save &amp; Share Your Color Passport Card</h3>
       <div className="actions">
-        <button className="primary" onClick={() => downloadCard(season)}>
+        <button className="primary" onClick={async()=>{await downloadCard(season);hqEvent('export')}}>
           <Download size={18} /> Download PNG
         </button>
         <button

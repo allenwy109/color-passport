@@ -73,7 +73,7 @@ it("keeps Pricing mounted and guards the first intersection across season change
 it("links the passport to pricing and retains the PNG download", () => {
   const passport = page.match(/id="passport"[^]*?<\/section>/)?.[0];
   expect(passport).toMatch(/className="actions">\s*<a className="primary" href="#pricing">\s*Unlock Full 5-Page PDF \(\$15 \/ \$19\)/);
-  expect(passport?.replace(/\s+/g, " ")).toContain('className="secondary" onClick={() => downloadCard(season)}');
+  expect(passport?.replace(/\s+/g, " ")).toContain(`className="secondary" onClick={async()=>{await downloadCard(season);hqEvent('export')}}`);
   expect(passport).toContain("Download 9:16 Share Card (PNG)");
 });
 
