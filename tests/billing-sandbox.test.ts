@@ -100,3 +100,18 @@ it.each([{ sku: "early" }, { workspace: "cool-winter" }])("rejects mismatched gr
   await expect(activateWorkspace(grant, async () => ({ ...grant, ...change })))
     .rejects.toThrow("Invalid access");
 });
+
+it("prompts for email verification and gates sandbox plans on the account token", () => {
+  const source = readFileSync("src/app/BillingSandbox.tsx", "utf8");
+  expect(source).toMatch(/\{token\s*&&\s*plans\.map/);
+  expect(source).toMatch(/!token\s*\?\s*<form[^]*?Verify your email before checkout\./);
+});
+
+it("adds the current token only to checkout and keeps order-status claim-based", () => {
+  const source = readFileSync("src/app/BillingSandbox.tsx", "utf8");
+  const flow = source.slice(source.indexOf("async function checkOrder"), source.indexOf("async function refresh"));
+  expect(flow).toMatch(/call\("checkout",\s*\{\s*\.\.\.info,\s*token\s*\}\)/);
+  expect(flow).toContain('call("order-status", JSON.parse(saved), signal)');
+  expect(flow).toMatch(/info\s*=\s*\{[^}]+\}/);
+  expect(flow.match(/info\s*=\s*\{[^}]+\}/)?.[0]).not.toContain("token");
+});

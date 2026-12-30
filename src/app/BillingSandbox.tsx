@@ -137,6 +137,7 @@ export default function BillingSandbox({ product, origin, api }: Props & { api: 
     return status;
   }
   async function checkout(pilot:string){
+    if(!token)throw Error("Verify your email before checkout.");
     const key="billing:test:"+product+":"+pilot;
     const saved = sessionStorage.getItem(key);
     if (saved && await checkOrder(key, saved) !== "pending") return;
@@ -146,7 +147,7 @@ export default function BillingSandbox({ product, origin, api }: Props & { api: 
       info={id:crypto.randomUUID(),sku:pilot,claim:btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","")};
       sessionStorage.setItem(key,JSON.stringify(info));
     }
-    const data=await call("checkout",info);
+    const data=await call("checkout",{...info,token});
     const url=new URL(data.url);
     if(data.id!==info.id||url.origin!=="https://checkout.stripe.com")throw Error("Invalid checkout.");
     location.assign(url.href);
@@ -163,16 +164,17 @@ export default function BillingSandbox({ product, origin, api }: Props & { api: 
   return <aside id="billing-account" className="ph-no-capture" data-ph-capture-attribute="false" aria-label="Sandbox billing" style={{margin:"20px auto",maxWidth:600,padding:16,color:"#172330",background:"white",border:"1px solid #bbc6d2",borderRadius:12}}>
     <button type="button" aria-expanded={show} onClick={()=>setShow(!show)}>Purchases &amp; subscriptions · Sandbox</button>
     {show&&<div style={{display:"grid",gap:12,paddingTop:12}}>
-      {plans.map(([sku,cents,label])=><button key={sku} type="button" disabled={busy} onClick={()=>run(()=>checkout(sku))}>
+      {token&&plans.map(([sku,cents,label])=><button key={sku} type="button" disabled={busy} onClick={()=>run(()=>checkout(sku))}>
         Test {label} · US${(cents/100).toFixed(2)} {product==="stocklabel"?"/ month":"once"} + applicable tax
       </button>)}
       {!token?<form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault();void run(async()=>{
         if(!sent){await call("account/request",{email});setSent(true);setNotice("Check your test mailbox. Codes expire in 10 minutes.");return}
         const data=await call("account/verify",{email,code});setCode("");setToken(data.token);await refresh(data.token);
       })}}>
+        <p>Verify your email before checkout.</p>
         <label>Purchase email <input type="email" autoComplete="email" required readOnly={sent} value={email} onChange={e=>setEmail(e.target.value)}/></label>
         {sent&&<label>Verification code <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" value={code} onChange={e=>setCode(e.target.value)}/></label>}
-        <button disabled={busy}>{sent?"Restore purchases":"Email me a code"}</button>
+        <button disabled={busy}>{sent?"Verify email":"Email me a code"}</button>
         {sent&&<button type="button" disabled={busy} onClick={reset}>Start again</button>}
       </form>:<>
         <button type="button" disabled={busy} onClick={()=>run(()=>refresh(token))}>Refresh purchases</button>
