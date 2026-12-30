@@ -1,14 +1,19 @@
-// Check at collection, after asynchronous SDK loading and again before sending.
+// Keep diagnostic events in memory. Never invoke a preloaded SDK or its retry queue.
 function permitted(): boolean {
   try {
-    return typeof window !== "undefined" &&
+    return (
+      typeof window !== "undefined" &&
       process.env.NEXT_PUBLIC_HQ_ENABLED === "true" &&
       !process.env.NEXT_PUBLIC_BILLING_SANDBOX &&
       window.location.origin === "https://tonefolio.aiotfy.com" &&
       window.navigator.doNotTrack !== "1" &&
-      !(window.navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl &&
-      window.localStorage.getItem("aiotfy:hq:consent") === "yes";
-  } catch { return false; }
+      !(window.navigator as Navigator & { globalPrivacyControl?: boolean })
+        .globalPrivacyControl &&
+      window.localStorage.getItem("aiotfy:hq:consent") === "yes"
+    );
+  } catch {
+    return false;
+  }
 }
 export const EVENTS = [
   "page_view",
@@ -26,64 +31,37 @@ type Props = Record<string, string | number>;
 declare global {
   interface Window {
     __colorPassportEvents?: Props[];
-    dataLayer?: Props[];
     posthog?: { capture: (event: string, props: Props) => void };
   }
 }
 
 const site = "tonefolio";
 
-async function loadPostHog(key: string) {
-  const { default: posthog } = await import("posthog-js");
-  if (!permitted()) return;
-  posthog.init(key, {
-    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
-    person_profiles: "never",
-    persistence: "memory",
-    respect_dnt: true,
-    autocapture: false,
-    capture_pageview: false,
-    capture_pageleave: false,
-    disable_surveys: true,
-    disable_session_recording: true,
-    request_batching: false,
-    before_send: event => permitted() ? event : null,
-    loaded: (client) => client.register({ site }),
-  });
-  posthog.register({ site });
-  return posthog;
-}
-
-let client: Promise<Window["posthog"]> | undefined;
-
+// Retain the legacy initialization entry point for existing callers. The server
+// has already verified the request and rendered the report download link.
 export function initPostHog() {
-  if (!permitted()) return;
-  if (client) return client;
-  if (window.posthog) return Promise.resolve(window.posthog);
-  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
-  if (!key) return;
-  client = loadPostHog(key).catch(() => undefined);
-  return client;
-}
-
-async function capture(event: EventName, props: Props) {
-  try {
-    if (window.posthog) {
-      window.posthog.capture(event, props);
-      return;
-    }
-    const posthog = await initPostHog();
-    if (permitted()) posthog?.capture(event, props);
-  } catch {
-    // Analytics failures must not interrupt the funnel.
+  if (typeof window === "undefined" || !window.location.search) return;
+  const url = new URL(window.location.href);
+  if (url.pathname === "/success" || url.pathname === "/success/") {
+    url.search = "";
+  } else {
+    for (const key of [
+      "session_id",
+      "checkout_session_id",
+      "payment_intent",
+      "payment_intent_client_secret",
+    ])
+      url.searchParams.delete(key);
   }
+  if (url.href !== window.location.href)
+    window.history.replaceState(
+      window.history.state,
+      "",
+      url.pathname + url.search + url.hash,
+    );
 }
 
 export function track(event: EventName, props: Props = {}) {
-  if (!permitted()) return;
-  const properties = { ...props, site };
-  const entry = { ...properties, event };
-  (window.__colorPassportEvents ??= []).push(entry);
-  (window.dataLayer ??= []).push(entry);
-  void capture(event, properties);
+  if (!permitted() || window.location.pathname?.startsWith("/success")) return;
+  (window.__colorPassportEvents ??= []).push({ ...props, site, event });
 }

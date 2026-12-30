@@ -23,7 +23,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it("exports and records the entire funnel in both browser queues", async () => {
+it("exports and records the entire funnel in memory only", async () => {
   const { EVENTS, track } = await import("../src/lib/telemetry");
   expect(EVENTS).toEqual([
     "page_view", "sample_try", "upload_start", "free_result_view",
@@ -32,7 +32,7 @@ it("exports and records the entire funnel in both browser queues", async () => {
   EVENTS.forEach((event) => track(event));
   const entries = EVENTS.map((event) => ({ event, site: "tonefolio" }));
   expect(window.__colorPassportEvents).toEqual(entries);
-  expect(window.dataLayer).toEqual(entries);
+  expect(posthog.capture).not.toHaveBeenCalled();
 });
 
 it.each([undefined, "", "  "])("skips PostHog quietly for key %j", async (key) => {
@@ -47,58 +47,18 @@ it.each([undefined, "", "  "])("skips PostHog quietly for key %j", async (key) =
   expect(error).not.toHaveBeenCalled();
 });
 
-it.each([
-  [undefined, "https://us.i.posthog.com"],
-  ["https://analytics.example.com", "https://analytics.example.com"],
-])("initializes on mount without tracking for host %s", async (host, expected) => {
-  vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "mock");
-  vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", host);
-  const { initPostHog } = await import("../src/lib/telemetry");
-  const ready = initPostHog();
-  expect(initPostHog()).toBe(ready);
-  await ready;
-  expect(posthog.init).toHaveBeenCalledExactlyOnceWith("mock", {
-    api_host: expected,
-    person_profiles: "never",
-    persistence: "memory",
-    respect_dnt: true,
-    autocapture: false,
-    capture_pageview: false,
-    capture_pageleave: false,
-    disable_surveys: true,
-    disable_session_recording: true,
-    request_batching: false,
-    before_send: expect.any(Function),
-    loaded: expect.any(Function),
-  });
-  expect(posthog.register).toHaveBeenCalledExactlyOnceWith({ site: "tonefolio" });
-  const register = vi.fn();
-  posthog.init.mock.calls[0][1].loaded({ register });
-  expect(register).toHaveBeenCalledExactlyOnceWith({ site: "tonefolio" });
+it.each(["yes","no"])("cleans checkout URLs before analytics even with consent %s", async consent => {
+  vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "fixture");
+  const replaceState = vi.fn();
+  const location = new URL("https://tonefolio.aiotfy.com/success?session_id=private&season=test&tier=demo&focus=test");
+  vi.stubGlobal("window",{location,history:{replaceState},navigator:{},localStorage:{getItem:()=>consent},posthog});
+  const {initPostHog,track} = await import("../src/lib/telemetry");
+  initPostHog();
+  track("purchase_complete");
+  expect(replaceState).toHaveBeenCalledWith(undefined,"","/success");
+  expect(window.__colorPassportEvents).toBeUndefined();
+  expect(posthog.init).not.toHaveBeenCalled();
   expect(posthog.capture).not.toHaveBeenCalled();
-});
-
-it("shares pending initialization across all funnel events", async () => {
-  vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "mock");
-  const { EVENTS, initPostHog, track } = await import("../src/lib/telemetry");
-  const ready = initPostHog();
-  EVENTS.forEach((event) => track(event, { site: "other" }));
-  await ready;
-  expect(posthog.init).toHaveBeenCalledTimes(1);
-  expect(posthog.register).toHaveBeenCalledBefore(posthog.capture);
-  expect(posthog.capture.mock.calls).toEqual(
-    EVENTS.map((event) => [event, { site: "tonefolio" }]),
-  );
-});
-
-it("forwards properties to an existing browser client", async () => {
-  const capture = vi.fn();
-  window.posthog = { capture };
-  const { track } = await import("../src/lib/telemetry");
-  track("page_view", { path: "/", site: "other" });
-  expect(capture).toHaveBeenCalledExactlyOnceWith("page_view", {
-    path: "/", site: "tonefolio",
-  });
 });
 
 it("skips configured analytics on the server", async () => {
@@ -120,10 +80,11 @@ it.each(["unset","declined","gpc","dnt","sandbox","wrong origin","withdrawn"])("
   await mod.initPostHog()
   if(mode==="withdrawn"){
     consent="no"
-    expect(posthog.init.mock.calls[0][1].before_send({properties:{}})).toBeNull()
+    expect(posthog.init).not.toHaveBeenCalled()
     posthog.capture.mockClear()
   } else expect(posthog.init).not.toHaveBeenCalled()
   mod.track("sample_try")
+  expect(window.__colorPassportEvents).toBeUndefined()
   await vi.dynamicImportSettled()
   expect(posthog.capture).not.toHaveBeenCalled()
 })
