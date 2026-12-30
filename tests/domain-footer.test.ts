@@ -49,10 +49,16 @@ it("sends production return URLs to Stripe by default", async () => {
   try {
     const { POST } = await import("../src/app/api/checkout/route");
     const order = { season: "bright-spring", tier: "standard", focus: "menswear" };
-    await POST(new Request(localhost + "/api/checkout", {
+    const response = await POST(new Request(localhost + "/api/checkout", {
       method: "POST",
       body: JSON.stringify(order),
     }));
+    if (process.env.NEXT_PUBLIC_BILLING_SANDBOX === "https://billing-sandbox.aiotfy.com") {
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ error: "Use sandbox checkout" });
+      expect(create).not.toHaveBeenCalled();
+      return;
+    }
     expect(create).toHaveBeenCalledWith(expect.objectContaining({
       success_url: production + "/success?mode=test&season=bright-spring&tier=standard&focus=menswear&session_id={CHECKOUT_SESSION_ID}",
       cancel_url: production + "/#pricing",
