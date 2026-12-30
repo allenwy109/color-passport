@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
+import { activateWorkspace } from "@/app/BillingSandbox";
 import { POST as checkout } from "@/app/api/checkout/route";
 import { GET, POST } from "@/app/api/report-pdf/route";
 import { billingSandboxOrigin } from "@/lib/billing-sandbox";
@@ -70,7 +71,32 @@ it("authorizes a PDF through the exact sandbox Hub", async () => {
 it("uses the shared origin check and excludes the account root from capture", () => {
   const source = readFileSync("src/app/BillingAccount.tsx", "utf8");
   expect(source).toContain("billingSandboxOrigin()");
-  const root = source.match(/<aside\b[^>]+>/)?.[0];
+  const root = readFileSync("src/app/BillingSandbox.tsx", "utf8").match(/<aside\b[^>]+>/)?.[0];
   expect(root).toContain('className="ph-no-capture"');
   expect(root).toContain('data-ph-capture-attribute="false"');
+});
+
+it.each([null, "cool-winter"])("blocks activation before contacting the Hub for local season %s", async season => {
+  vi.stubGlobal("sessionStorage", { getItem: () => season });
+  const call = vi.fn();
+  await expect(activateWorkspace(grant, call)).rejects.toThrow("matching season");
+  expect(call).not.toHaveBeenCalled();
+});
+
+it("checks the local season again after the Hub responds", async () => {
+  const getItem = vi.fn().mockReturnValue(grant.workspace);
+  vi.stubGlobal("sessionStorage", { getItem });
+  const call = vi.fn().mockResolvedValue(grant);
+  await activateWorkspace(grant, call);
+  expect(call).toHaveBeenCalledWith("account/activate", grant);
+  expect(getItem).toHaveBeenCalledWith("aiotfy-billing-project");
+
+  getItem.mockReturnValueOnce(grant.workspace).mockReturnValue("cool-winter");
+  await expect(activateWorkspace(grant, call)).rejects.toThrow("Invalid access");
+});
+
+it.each([{ sku: "early" }, { workspace: "cool-winter" }])("rejects mismatched grants %o", async change => {
+  vi.stubGlobal("sessionStorage", { getItem: () => grant.workspace });
+  await expect(activateWorkspace(grant, async () => ({ ...grant, ...change })))
+    .rejects.toThrow("Invalid access");
 });

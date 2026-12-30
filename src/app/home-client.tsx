@@ -1,7 +1,6 @@
 "use client";
-import { useAccess } from "./BillingAccount";
-import { billingSandboxOrigin } from "@/lib/billing-sandbox";
 import Image from "next/image";
+import {useAccess} from "../app/BillingAccount";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -28,9 +27,9 @@ import { copyTextWithFallback, downloadCard } from "@/lib/share";
 import { Bar, Palette, StyleNotes } from "./palette";
 
 export default function HomeClient() {
-  const access=useAccess();
   const [pdfError,setPdfError]=useState("");
   const [season, setSeason] = useState<Season>();
+  const access = useAccess(season?.id);
   const [mode, setMode] = useState<Mode>("womenswear");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -47,8 +46,6 @@ export default function HomeClient() {
     degraded = false,
   ) {
     setPhoto(undefined);
-    if (process.env.NEXT_PUBLIC_BILLING_SANDBOX && billingSandboxOrigin())
-      sessionStorage.setItem("billing:season", s.id);
     setSeason(s);
     setMode(focus);
     setLocal(degraded);
@@ -93,6 +90,7 @@ export default function HomeClient() {
       {process.env.NEXT_PUBLIC_BILLING_SANDBOX && access && <div role="status" style={{padding:12,background:"#e8f7ee",color:"#153e29"}}>Sandbox · {access.sku} active <button type="button" onClick={async()=>{
       setPdfError("");
       try{
+        if (!(await access.verify())) return;
         const r=await fetch("/api/report-pdf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(access)});
         if(!r.ok||r.headers.get("content-type")!=="application/pdf")throw Error();
         const a=document.createElement("a");a.href=URL.createObjectURL(await r.blob());
@@ -409,16 +407,18 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
     return () => observer.disconnect();
   }, []);
   async function checkout(tier: "early-bird" | "standard") {
+    const account = process.env.NEXT_PUBLIC_BILLING_SANDBOX && document.getElementById("billing-account");
+    if (season && account) {
+      account.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
+      account.scrollIntoView();
+      setStatus("Select your test price in Purchases & subscriptions.");
+      return;
+    }
     if (!season) {
       setStatus(
         "Choose a sample, upload a selfie, or take the quiz to select your report.",
       );
       return;
-    }
-    if (process.env.NEXT_PUBLIC_BILLING_SANDBOX && billingSandboxOrigin()) {
-      const el=document.getElementById("billing-account");
-      el?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
-      el?.scrollIntoView();setStatus("Select your test price in Purchases & subscriptions.");return;
     }
     funnel.checkout(tier, season.id, focus);
     setStatus("Opening checkout...");
