@@ -1,0 +1,76 @@
+import { readFileSync } from "node:fs";
+import { afterEach, expect, it, vi } from "vitest";
+import { POST as checkout } from "@/app/api/checkout/route";
+import { GET, POST } from "@/app/api/report-pdf/route";
+import { billingSandboxOrigin } from "@/lib/billing-sandbox";
+import { verify } from "@/lib/checkout";
+
+const sandbox = "https://billing-sandbox.aiotfy.com";
+const site = "https://tonefolio.aiotfy.com";
+const order = { season: "warm-autumn", tier: "standard", focus: "menswear" };
+const grant = { workspace: order.season, sku: "standard", token: "test", id: "order" };
+const cookie = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: cookie }) }));
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+function post(path: string, body: object) {
+  return new Request(site + path, {
+    method: "POST",
+    headers: { Origin: site, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+it("disables legacy checkout and rejects even a matching demo receipt in sandbox", async () => {
+  vi.stubEnv("STRIPE_SECRET_KEY", undefined);
+  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX", undefined);
+  const demo = await checkout(post("/api/checkout", order));
+  expect(demo.headers.get("set-cookie")).toContain("tf_demo=");
+  const params = new URL((await demo.json()).url, site).searchParams;
+  cookie.mockReturnValue({ value: [params.get("session_id"), order.season, order.tier, order.focus].join(".") });
+  expect(await verify(params)).toBeTruthy();
+
+  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX", sandbox);
+  const blocked = await checkout(post("/api/checkout", order));
+  expect(blocked.status).toBe(403);
+  expect(blocked.headers.has("set-cookie")).toBe(false);
+  expect(await blocked.text()).not.toContain("cs_test_demo_");
+  expect(await verify(params)).toBeNull();
+  expect((await GET(new Request(site + "/api/report-pdf?" + params))).status).toBe(403);
+});
+
+it.each([
+  undefined, "http://billing-sandbox.aiotfy.com", "https://other.aiotfy.com",
+  "https://sub.billing-sandbox.aiotfy.com", sandbox + ".example.org",
+  sandbox + "/", sandbox + ":443", sandbox + "@example.org",
+])("never sends credentials to %s", async (origin) => {
+  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX", origin);
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  expect(billingSandboxOrigin()).toBeNull();
+  expect((await POST(post("/api/report-pdf", grant))).status).toBe(403);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("authorizes a PDF through the exact sandbox Hub", async () => {
+  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX", sandbox);
+  const fetch = vi.fn().mockResolvedValue(Response.json({ ...grant, sandbox: true }));
+  vi.stubGlobal("fetch", fetch);
+  const response = await POST(post("/api/report-pdf", grant));
+  expect(fetch).toHaveBeenCalledWith(sandbox + "/v1/account/activate",
+    expect.objectContaining({ method: "POST", redirect: "error" }));
+  expect(response.headers.get("content-type")).toBe("application/pdf");
+});
+
+it("uses the shared origin check and excludes the account root from capture", () => {
+  const source = readFileSync("src/app/BillingAccount.tsx", "utf8");
+  expect(source).toContain("billingSandboxOrigin()");
+  const root = source.match(/<aside\b[^>]+>/)?.[0];
+  expect(root).toContain('className="ph-no-capture"');
+  expect(root).toContain('data-ph-capture-attribute="false"');
+});

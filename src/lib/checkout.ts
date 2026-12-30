@@ -1,3 +1,4 @@
+import { billingSandboxOrigin } from "./billing-sandbox";
 import Stripe from "stripe";
 import { cookies } from "next/headers";
 import { findSeason, type Mode } from "./color-seasons";
@@ -24,6 +25,7 @@ export function stripeClient() {
 export const receipt = (id: string, o: Order) =>
   [id, o.season, o.tier, o.focus].join(".");
 export async function verify(params: URLSearchParams) {
+  if (billingSandboxOrigin()) return null;
   const o = Object.fromEntries(params);
   const id = params.get("session_id");
   if (

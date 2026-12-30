@@ -1,7 +1,6 @@
 "use client";
-import {useEffect, useState} from "react";
-
-import {useSyncExternalStore} from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { billingSandboxOrigin } from "@/lib/billing-sandbox";
 type Access={sku:string;workspace:string;token:string;id:string};
 let current:Access|null=null;
 const listeners=new Set<()=>void>();
@@ -16,8 +15,16 @@ type Order = { workspace_ids:string[];
   cancel_at_period_end: boolean;
 };
 
-export default function BillingAccount({product, origin}: {product:string; origin:string}) {
-  const api=process.env.NEXT_PUBLIC_BILLING_SANDBOX;
+type Props = { product: string; origin: string };
+
+export default function BillingAccount(props: Props) {
+  if (!process.env.NEXT_PUBLIC_BILLING_SANDBOX) return null;
+  const api = billingSandboxOrigin();
+  return api ? <SandboxAccount {...props} api={api} /> : null;
+}
+
+function SandboxAccount({ product, origin, api }: Props & { api: string }) {
+  const session = useRef(0);
   const [show,setShow]=useState(false);
   const [email,setEmail]=useState("");
   const [code,setCode]=useState("");
@@ -32,6 +39,36 @@ export default function BillingAccount({product, origin}: {product:string; origi
     setHost(window.location.origin===origin);
     if(new URLSearchParams(location.search).has("billing"))setShow(true);
   },[origin]);
+  useEffect(() => {
+    if (!host || new URLSearchParams(location.search).get("billing") !== "return") return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll(attempt: number) {
+      let pending = false;
+      try {
+        for (const [sku] of plans) {
+          const key = "billing:test:" + product + ":" + sku;
+          const saved = sessionStorage.getItem(key);
+          if (!saved) continue;
+          const status = await checkOrder(key, saved, signal);
+          if (status === "paid" || signal.aborted) return;
+          if (status === "pending") pending = true;
+        }
+        if (pending && !signal.aborted) {
+          if (attempt < 10) timer = setTimeout(() => poll(attempt + 1), 2000);
+          else setNotice("Payment still pending. Refresh purchases later.");
+        }
+      } catch (error) {
+        if (!signal.aborted && error instanceof Error) setNotice(error.message);
+      }
+    }
+    void poll(1);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [host, product]);
   async function openOrder(o:Order,workspace:string){
     const args={token,id:o.id,sku:o.sku,workspace};
     const grant=await call("account/activate",args);
@@ -51,12 +88,25 @@ export default function BillingAccount({product, origin}: {product:string; origi
     window.addEventListener("focus",check);
     return ()=>{stopped=true;clearInterval(timer);window.removeEventListener("focus",check);publish(null)};
   },[token]);
-  if(!host||!api||!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.aiotfy\.com$/.test(api))return null;
-  async function call(path:string, args:Record<string,string>){
-    const r=await fetch(api+"/v1/"+path,{method:"POST",headers:{"Content-Type":"application/json"},
+  if (!host) return null;
+  async function call(path:string, args:Record<string,string>, signal?:AbortSignal){
+    const started = session.current;
+    const r=await fetch(api+"/v1/"+path,{method:"POST",signal,headers:{"Content-Type":"application/json"},
       body:JSON.stringify({...args,product}),credentials:"omit",referrerPolicy:"no-referrer",redirect:"error"});
-    if(!r.ok)throw Error(r.status===404&&path==="order-status"?"Unknown order":r.status===401?"Please verify your email again.":r.status===403?"Check your code or request a new one.":"Unable to complete this request. Please try again later.");
+    if (r.status === 401) {
+      const message = "Please verify your email again.";
+      if (started === session.current && !signal?.aborted) {
+        reset();
+        setNotice(message);
+      }
+      throw Error(message);
+    }
+    if (r.status === 404 && path === "order-status") return { status: "pending" };
+    if (!r.ok) throw Error(r.status === 403
+      ? "Check your code or request a new one."
+      : "Unable to complete this request. Please try again later.");
     const value=await r.json();
+    if (started !== session.current) throw Error("Please verify your email again.");
     if(value.sandbox!==true)throw Error("Invalid billing response.");
     return value;
   }
@@ -64,17 +114,25 @@ export default function BillingAccount({product, origin}: {product:string; origi
     setBusy(true);setNotice("");
     try{await action()}catch(e){setNotice(e instanceof Error?e.message:"Please try again.")}finally{setBusy(false)}
   }
+  async function checkOrder(key: string, saved: string, signal?: AbortSignal) {
+    const { status } = await call("order-status", JSON.parse(saved), signal);
+    if (signal?.aborted || sessionStorage.getItem(key) !== saved) return "stale";
+    if (!["paid", "expired", "failed", "refunded"].includes(status)) return "pending";
+    sessionStorage.removeItem(key);
+    setNotice(status === "paid"
+      ? "Payment received. Verify your email to see purchases."
+      : "Checkout expired. Try again.");
+    return status;
+  }
   async function checkout(pilot:string){
     const key="billing:test:"+product+":"+pilot;
-    let info=JSON.parse(sessionStorage.getItem(key)||"null");
+    const saved = sessionStorage.getItem(key);
+    if (saved && await checkOrder(key, saved) !== "pending") return;
+    let info = saved && JSON.parse(saved);
     if(!info){
       const bytes=crypto.getRandomValues(new Uint8Array(32));
       info={id:crypto.randomUUID(),sku:pilot,claim:btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","")};
       sessionStorage.setItem(key,JSON.stringify(info));
-    }else{
-      const state=await call("order-status",info).catch(e=>{if(e.message!=="Unknown order")throw e;return {status:"pending"}});
-      if(state.status==="paid"){sessionStorage.removeItem(key);setNotice("Payment received. Verify your email to see purchases.");return}
-      if(["expired","failed","refunded"].includes(state.status)){sessionStorage.removeItem(key);setNotice("Checkout expired. Try again.");return}
     }
     const data=await call("checkout",info);
     const url=new URL(data.url);
@@ -87,9 +145,10 @@ export default function BillingAccount({product, origin}: {product:string; origi
     setOrders(data.orders);
   }
   function reset(){
+    session.current++;
     publish(null);setOrders([]);setToken("");setSent(false);setCode("");setEmail("");setNotice("");
   }
-  return <aside id="billing-account" aria-label="Sandbox billing" style={{margin:"20px auto",maxWidth:600,padding:16,color:"#172330",background:"white",border:"1px solid #bbc6d2",borderRadius:12}}>
+  return <aside id="billing-account" className="ph-no-capture" data-ph-capture-attribute="false" aria-label="Sandbox billing" style={{margin:"20px auto",maxWidth:600,padding:16,color:"#172330",background:"white",border:"1px solid #bbc6d2",borderRadius:12}}>
     <button type="button" aria-expanded={show} onClick={()=>setShow(!show)}>Purchases &amp; subscriptions · Sandbox</button>
     {show&&<div style={{display:"grid",gap:12,paddingTop:12}}>
       {plans.map(([sku,cents,label])=><button key={sku} type="button" disabled={busy} onClick={()=>run(()=>checkout(sku))}>

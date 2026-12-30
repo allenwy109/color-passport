@@ -1,5 +1,6 @@
 "use client";
-import {useAccess} from "../app/BillingAccount";
+import { useAccess } from "./BillingAccount";
+import { billingSandboxOrigin } from "@/lib/billing-sandbox";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -46,7 +47,8 @@ export default function HomeClient() {
     degraded = false,
   ) {
     setPhoto(undefined);
-    if(process.env.NEXT_PUBLIC_BILLING_SANDBOX)sessionStorage.setItem("billing:season",s.id);
+    if (process.env.NEXT_PUBLIC_BILLING_SANDBOX && billingSandboxOrigin())
+      sessionStorage.setItem("billing:season", s.id);
     setSeason(s);
     setMode(focus);
     setLocal(degraded);
@@ -88,7 +90,7 @@ export default function HomeClient() {
   }
   return (
     <>
-      {access&&<div role="status" style={{padding:12,background:"#e8f7ee",color:"#153e29"}}>Sandbox · {access.sku} active <button type="button" onClick={async()=>{
+      {process.env.NEXT_PUBLIC_BILLING_SANDBOX && access && <div role="status" style={{padding:12,background:"#e8f7ee",color:"#153e29"}}>Sandbox · {access.sku} active <button type="button" onClick={async()=>{
       setPdfError("");
       try{
         const r=await fetch("/api/report-pdf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(access)});
@@ -413,7 +415,7 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
       );
       return;
     }
-    if(process.env.NEXT_PUBLIC_BILLING_SANDBOX){
+    if (process.env.NEXT_PUBLIC_BILLING_SANDBOX && billingSandboxOrigin()) {
       const el=document.getElementById("billing-account");
       el?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
       el?.scrollIntoView();setStatus("Select your test price in Purchases & subscriptions.");return;

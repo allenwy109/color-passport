@@ -105,7 +105,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </footer>
-      <BillingAccount product="tonefolio" origin="https://tonefolio.aiotfy.com" />
+        {process.env.NEXT_PUBLIC_BILLING_SANDBOX && (
+          <BillingAccount product="tonefolio" origin="https://tonefolio.aiotfy.com" />
+        )}
       </body>
     </html>
   );

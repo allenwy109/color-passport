@@ -1,8 +1,11 @@
+import { billingSandboxOrigin } from "@/lib/billing-sandbox";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { BRAND, SITE } from "@/lib/brand";
 import { validOrder, amount, receipt, stripeClient } from "@/lib/checkout";
 export async function POST(req: Request) {
+  if (billingSandboxOrigin())
+    return Response.json({ error: "Use sandbox checkout" }, { status: 403 });
   const input = await req.json().catch(() => null);
   if (!validOrder(input))
     return Response.json({ error: "Invalid selection" }, { status: 400 });
