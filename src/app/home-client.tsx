@@ -88,7 +88,7 @@ export default function HomeClient() {
   }
   return (
     <>
-      {process.env.NEXT_PUBLIC_BILLING_ORIGIN && access && <div role="status" style={{padding:12,background:"#e8f7ee",color:"#153e29"}}>Sandbox · {access.sku} active <button type="button" onClick={async()=>{
+      {process.env.NEXT_PUBLIC_BILLING_ORIGIN && access && <div role="status" style={{padding:12,background:"#e8f7ee",color:"#153e29"}}>{process.env.NEXT_PUBLIC_BILLING_ORIGIN === sandboxApi && "Sandbox · "}{access.sku} active <button type="button" onClick={async()=>{
       setPdfError("");
       try{
         if (!(await access.verify())) return;
