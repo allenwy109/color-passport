@@ -433,7 +433,8 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
     }
     funnel.checkout(tier, season.id, focus);
     account.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
-    account.scrollIntoView();
+    account.focus({ preventScroll: true });
+    if (account.querySelector('button[aria-expanded="true"]')) account.scrollIntoView({ block: "center" });
     setStatus(hub === sandboxApi ? "Select your test price in Purchases & subscriptions." : "Select your price in Purchases & subscriptions.");
   }
   return (

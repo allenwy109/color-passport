@@ -90,6 +90,8 @@ it("keeps both prices disabled until the Hub panel loads and never posts to lega
   expect(pricing).toContain('onClick={() => checkout(tier)}');
   expect(pricing).toContain('{i ? "Standard" : "Early Bird"} <code>{i ? "$19" : "$15"}</code>');
   expect(pricing).toContain("funnel.checkout(tier, season.id, focus)");
+  expect(pricing).toContain("account.focus({ preventScroll: true })");
+  expect(pricing).toContain('button[aria-expanded="false"]');
 });
 
 it.each(tiers)("blocks legacy checkout for $tier", async ({ tier }) => {
