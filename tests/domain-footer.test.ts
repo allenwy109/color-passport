@@ -1,3 +1,4 @@
+import { billingSandboxOrigin } from "../src/lib/billing-sandbox";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -39,7 +40,7 @@ it.each([
   expect(homeHtml).toContain('property="og:url" content="' + origin + '/"');
 });
 
-it("sends production return URLs to Stripe by default", async () => {
+it("blocks legacy Stripe checkout on localhost with the default site URL", async () => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", undefined);
   const create = vi.fn().mockResolvedValue({ url: "https://example.org" });
   vi.doMock("../src/lib/checkout", async (importOriginal) => ({
@@ -49,14 +50,15 @@ it("sends production return URLs to Stripe by default", async () => {
   try {
     const { POST } = await import("../src/app/api/checkout/route");
     const order = { season: "bright-spring", tier: "standard", focus: "menswear" };
-    await POST(new Request(localhost + "/api/checkout", {
+    const response = await POST(new Request(localhost + "/api/checkout", {
       method: "POST",
       body: JSON.stringify(order),
     }));
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({
-      success_url: production + "/success?mode=test&season=bright-spring&tier=standard&focus=menswear&session_id={CHECKOUT_SESSION_ID}",
-      cancel_url: production + "/#pricing",
-    }));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: billingSandboxOrigin() ? "Use Hub checkout" : "Checkout unavailable",
+    });
+    expect(create).not.toHaveBeenCalled();
   } finally {
     vi.doUnmock("../src/lib/checkout");
   }

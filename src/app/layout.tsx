@@ -1,3 +1,4 @@
+import BillingAccount from "./BillingAccount";
 import { DM_Sans, DM_Mono } from "next/font/google";
 import { BRAND, CONTACT, SITE } from "@/lib/brand";
 import { GEO_GUIDES } from "@/lib/geo-content";
@@ -104,6 +105,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </footer>
+        {process.env.NEXT_PUBLIC_BILLING_ORIGIN && (
+          <BillingAccount product="tonefolio" origin="https://tonefolio.aiotfy.com" />
+        )}
       </body>
     </html>
   );

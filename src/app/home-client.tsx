@@ -1,5 +1,7 @@
 "use client";
+import { billingOrigin, sandboxApi } from "@/lib/billingOrigin.mjs";
 import Image from "next/image";
+import {useAccess} from "../app/BillingAccount";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -26,7 +28,9 @@ import { copyTextWithFallback, downloadCard } from "@/lib/share";
 import { Bar, Palette, StyleNotes } from "./palette";
 
 export default function HomeClient() {
+  const [pdfError,setPdfError]=useState("");
   const [season, setSeason] = useState<Season>();
+  const access = useAccess(season?.id);
   const [mode, setMode] = useState<Mode>("womenswear");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -84,6 +88,16 @@ export default function HomeClient() {
   }
   return (
     <>
+      {process.env.NEXT_PUBLIC_BILLING_ORIGIN && access && <div role="status" style={{padding:12,background:"#e8f7ee",color:"#153e29"}}>{process.env.NEXT_PUBLIC_BILLING_ORIGIN === sandboxApi && "Sandbox · "}{access.sku} active <button type="button" onClick={async()=>{
+      setPdfError("");
+      try{
+        if (!(await access.verify())) return;
+        const r=await fetch("/api/report-pdf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(access)});
+        if(!r.ok||r.headers.get("content-type")!=="application/pdf")throw Error();
+        const a=document.createElement("a");a.href=URL.createObjectURL(await r.blob());
+        a.download="tonefolio-"+access.workspace+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      }catch{setPdfError("Report unavailable. Verify your purchase again.")}
+    }}>Download {access.workspace} · 5-page PDF</button>{pdfError}</div>}
       <div className="hero" id="start">
         <div className="intro">
           <div className="label kicker">
@@ -393,7 +407,24 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
     observer.observe(ref.current!);
     return () => observer.disconnect();
   }, []);
-  async function checkout(tier: "early-bird" | "standard") {
+  const hub = billingOrigin(process.env.NEXT_PUBLIC_BILLING_ORIGIN);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!hub) return;
+    const observer = new MutationObserver(checkPanel);
+    function checkPanel() {
+      if (document.getElementById("billing-account")) {
+        setReady(true);
+        observer.disconnect();
+      }
+    }
+    observer.observe(document.body, { childList: true, subtree: true });
+    checkPanel();
+    return () => observer.disconnect();
+  }, [hub]);
+  function checkout(tier: "early-bird" | "standard") {
+    const account = hub && document.getElementById("billing-account");
+    if (!account) return;
     if (!season) {
       setStatus(
         "Choose a sample, upload a selfie, or take the quiz to select your report.",
@@ -401,18 +432,9 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
       return;
     }
     funnel.checkout(tier, season.id, focus);
-    setStatus("Opening checkout...");
-    try {
-      const r = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ season: season.id, tier, focus }),
-      });
-      if (!r.ok) throw Error();
-      location.assign((await r.json()).url);
-    } catch {
-      setStatus("Could not open checkout. Please try again.");
-    }
+    account.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
+    account.scrollIntoView();
+    setStatus(hub === sandboxApi ? "Select your test price in Purchases & subscriptions." : "Select your price in Purchases & subscriptions.");
   }
   return (
     <section ref={ref} id="pricing">
@@ -471,14 +493,14 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
                 key={tier}
                 aria-describedby="test-label"
                 className={i ? "secondary" : "primary"}
-                disabled={status === "Opening checkout..."}
+                disabled={!hub || !ready}
                 onClick={() => checkout(tier)}
               >
                 {i ? "Standard" : "Early Bird"} <code>{i ? "$19" : "$15"}</code>
               </button>
             ))}
           </div>
-          <small id="test-label">Stripe Test Mode · One-time payment</small>
+          <small id="test-label">{!hub ? "Checkout unavailable" : !ready ? "Loading checkout…" : hub !== sandboxApi ? "One-time payment" : "Stripe Test Mode · One-time payment"}</small>
           {status && (
             <p role="status">
               {!season ? <a href="#start">{status}</a> : status}
