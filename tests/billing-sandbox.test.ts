@@ -30,9 +30,7 @@ function post(path: string, body: object) {
 it("disables legacy checkout and rejects even a matching demo receipt in sandbox", async () => {
   vi.stubEnv("STRIPE_SECRET_KEY", undefined);
   vi.stubEnv("NEXT_PUBLIC_BILLING_ORIGIN", undefined);
-  const demo = await checkout(post("/api/checkout", order));
-  expect(demo.headers.get("set-cookie")).toContain("tf_demo=");
-  const params = new URL((await demo.json()).url, site).searchParams;
+  const params = new URLSearchParams({ ...order, mode: "test", session_id: "cs_test_demo_existing" });
   cookie.mockReturnValue({ value: [params.get("session_id"), order.season, order.tier, order.focus].join(".") });
   expect(await verify(params)).toBeTruthy();
 
@@ -207,8 +205,15 @@ it.each(returns)("returns $marker with early=$early and standard=$standard", asy
   expect(replaceState).toHaveBeenCalledWith(null, "", "/?keep=1#report");
 });
 
-it("disables production checkout without an allowed Hub", async () => {
-  vi.stubEnv("NODE_ENV", "production");
-  vi.stubEnv("NEXT_PUBLIC_BILLING_ORIGIN", "");
-  expect((await checkout(post("/api/checkout", order))).status).toBe(403);
+it.each([
+  ["development", undefined], ["development", "https://other.aiotfy.com"],
+  ["production", ""], ["production", "https://other.aiotfy.com"],
+] as const)("disables %s checkout with Hub %s", async (env, origin) => {
+  vi.stubEnv("NODE_ENV", env);
+  vi.stubEnv("NEXT_PUBLIC_BILLING_ORIGIN", origin);
+  vi.stubEnv("STRIPE_SECRET_KEY", undefined);
+  const response = await checkout(post("/api/checkout", order));
+  expect(response.status).toBe(403);
+  expect(response.headers.has("set-cookie")).toBe(false);
+  expect(await response.json()).toEqual({ error: "Checkout unavailable" });
 });

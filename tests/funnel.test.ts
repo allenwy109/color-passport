@@ -78,42 +78,29 @@ it("links the passport to pricing and retains the PNG download", () => {
   expect(passport).toContain("Download 9:16 Share Card (PNG)");
 });
 
-it("wires both priced buttons to the checkout POST", () => {
+it("keeps both prices disabled until the Hub panel loads and never posts to legacy checkout", () => {
   const pricing = page.slice(page.indexOf("function Pricing("));
   expect(pricing).toContain('id="pricing"');
-  if (process.env.NEXT_PUBLIC_BILLING_ORIGIN) {
-    expect(pricing).toContain('document.getElementById("billing-account")');
-    expect(pricing).toContain("Select your test price in Purchases & subscriptions.");
-  }
+  expect(pricing).toContain('billingOrigin(process.env.NEXT_PUBLIC_BILLING_ORIGIN)');
+  expect(pricing).toContain('disabled={!hub || !ready}');
+  expect(pricing).toMatch(/if \(document.getElementById\("billing-account"\)\) \{\s*setReady\(true\)/);
+  expect(pricing).toContain("if (!account) return;");
+  expect(pricing).not.toContain("/api/checkout");
   expect(pricing).toContain('(["early-bird", "standard"] as const).map((tier, i)');
   expect(pricing).toContain('onClick={() => checkout(tier)}');
   expect(pricing).toContain('{i ? "Standard" : "Early Bird"} <code>{i ? "$19" : "$15"}</code>');
   expect(pricing).toContain("funnel.checkout(tier, season.id, focus)");
-  expect(pricing).toMatch(/fetch\("\/api\/checkout", \{\s*method: "POST"/);
-  expect(pricing).toContain("JSON.stringify({ season: season.id, tier, focus })");
 });
 
-it.each(tiers)("POST /api/checkout charges $cents cents for $tier", async ({ tier, cents }) => {
-  const url = "https://checkout.example/" + tier;
-  create.mockResolvedValueOnce({ url });
+it.each(tiers)("blocks legacy checkout for $tier", async ({ tier }) => {
   const order = { season, tier, focus };
   const response = await POST(new Request("http://localhost/api/checkout", {
     method: "POST",
     body: JSON.stringify(order),
   }));
-  if (billingSandboxOrigin()) {
-    expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({ error: "Use Hub checkout" });
-    expect(create).not.toHaveBeenCalled();
-    return;
-  }
-  expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ url });
-  expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-    metadata: order,
-    line_items: [{
-      quantity: 1,
-      price_data: expect.objectContaining({ currency: "usd", unit_amount: cents }),
-    }],
-  }));
+  expect(response.status).toBe(403);
+  expect(await response.json()).toEqual({
+    error: billingSandboxOrigin() ? "Use Hub checkout" : "Checkout unavailable",
+  });
+  expect(create).not.toHaveBeenCalled();
 });
