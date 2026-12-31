@@ -29,14 +29,14 @@ function post(path: string, body: object) {
 
 it("disables legacy checkout and rejects even a matching demo receipt in sandbox", async () => {
   vi.stubEnv("STRIPE_SECRET_KEY", undefined);
-  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX", undefined);
+  vi.stubEnv("NEXT_PUBLIC_BILLING_ORIGIN", undefined);
   const demo = await checkout(post("/api/checkout", order));
   expect(demo.headers.get("set-cookie")).toContain("tf_demo=");
   const params = new URL((await demo.json()).url, site).searchParams;
   cookie.mockReturnValue({ value: [params.get("session_id"), order.season, order.tier, order.focus].join(".") });
   expect(await verify(params)).toBeTruthy();
 
-  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX", sandbox);
+  vi.stubEnv("NEXT_PUBLIC_BILLING_ORIGIN", sandbox);
   const blocked = await checkout(post("/api/checkout", order));
   expect(blocked.status).toBe(403);
   expect(blocked.headers.has("set-cookie")).toBe(false);
@@ -50,7 +50,7 @@ it.each([
   "https://sub.billing-sandbox.aiotfy.com", sandbox + ".example.org",
   sandbox + "/", sandbox + ":443", sandbox + "@example.org",
 ])("never sends credentials to %s", async (origin) => {
-  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX", origin);
+  vi.stubEnv("NEXT_PUBLIC_BILLING_ORIGIN", origin);
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
   expect(billingSandboxOrigin()).toBeNull();
@@ -58,12 +58,12 @@ it.each([
   expect(fetch).not.toHaveBeenCalled();
 });
 
-it("authorizes a PDF through the exact sandbox Hub", async () => {
-  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX", sandbox);
-  const fetch = vi.fn().mockResolvedValue(Response.json({ ...grant, sandbox: true }));
+it.each([sandbox, "https://billing.aiotfy.com"])("authorizes a PDF through %s", async api => {
+  vi.stubEnv("NEXT_PUBLIC_BILLING_ORIGIN", api);
+  const fetch = vi.fn().mockResolvedValue(Response.json({ ...grant, sandbox: api === sandbox }));
   vi.stubGlobal("fetch", fetch);
   const response = await POST(post("/api/report-pdf", grant));
-  expect(fetch).toHaveBeenCalledWith(sandbox + "/v1/account/activate",
+  expect(fetch).toHaveBeenCalledWith(api + "/v1/account/activate",
     expect.objectContaining({ method: "POST", redirect: "error" }));
   expect(response.headers.get("content-type")).toBe("application/pdf");
 });
@@ -110,7 +110,7 @@ it("prompts for email verification and gates sandbox plans on the account token"
 it("adds the current token only to checkout and keeps order-status claim-based", () => {
   const source = readFileSync("src/app/BillingSandbox.tsx", "utf8");
   const flow = source.slice(source.indexOf("async function checkOrder"), source.indexOf("async function refresh"));
-  expect(flow).toMatch(/call\("checkout",\s*\{\s*\.\.\.info,\s*token\s*\}\)/);
+  expect(flow).toContain('call("checkout", sandbox ? { ...info, token } : { ...info, token, email })');
   expect(flow).toContain('call("order-status", JSON.parse(saved), signal)');
   expect(flow).toMatch(/info\s*=\s*\{[^}]+\}/);
   expect(flow.match(/info\s*=\s*\{[^}]+\}/)?.[0]).not.toContain("token");
@@ -205,4 +205,10 @@ it.each(returns)("returns $marker with early=$early and standard=$standard", asy
   expect(data.get(prefix + other)).toBe(other);
   expect(data.has(marker)).toBe(false);
   expect(replaceState).toHaveBeenCalledWith(null, "", "/?keep=1#report");
+});
+
+it("disables production checkout without an allowed Hub", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("NEXT_PUBLIC_BILLING_ORIGIN", "");
+  expect((await checkout(post("/api/checkout", order))).status).toBe(403);
 });

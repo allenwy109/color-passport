@@ -20,7 +20,7 @@ function subscribe(fn: () => void) {
 export function useAccess(season?: string) {
   const access = useSyncExternalStore(subscribe, () => current, () => null);
   useEffect(() => {
-    if (!process.env.NEXT_PUBLIC_BILLING_SANDBOX || !billingSandboxOrigin() || !season) return;
+    if (!process.env.NEXT_PUBLIC_BILLING_ORIGIN || !billingSandboxOrigin() || !season) return;
     sessionStorage.setItem(projectKey, season);
     if (current && current.workspace !== season) publish(null);
   }, [season]);

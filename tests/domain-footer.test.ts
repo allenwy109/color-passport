@@ -1,3 +1,4 @@
+import { billingSandboxOrigin } from "../src/lib/billing-sandbox";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -53,9 +54,9 @@ it("sends production return URLs to Stripe by default", async () => {
       method: "POST",
       body: JSON.stringify(order),
     }));
-    if (process.env.NEXT_PUBLIC_BILLING_SANDBOX === "https://billing-sandbox.aiotfy.com") {
+    if (billingSandboxOrigin()) {
       expect(response.status).toBe(403);
-      expect(await response.json()).toEqual({ error: "Use sandbox checkout" });
+      expect(await response.json()).toEqual({ error: "Use Hub checkout" });
       expect(create).not.toHaveBeenCalled();
       return;
     }

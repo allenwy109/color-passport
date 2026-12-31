@@ -1,4 +1,5 @@
 "use client";
+import { sandboxApi } from "@/lib/billingOrigin.mjs";
 import Image from "next/image";
 import {useAccess} from "../app/BillingAccount";
 import { useEffect, useRef, useState } from "react";
@@ -87,7 +88,7 @@ export default function HomeClient() {
   }
   return (
     <>
-      {process.env.NEXT_PUBLIC_BILLING_SANDBOX && access && <div role="status" style={{padding:12,background:"#e8f7ee",color:"#153e29"}}>Sandbox · {access.sku} active <button type="button" onClick={async()=>{
+      {process.env.NEXT_PUBLIC_BILLING_ORIGIN && access && <div role="status" style={{padding:12,background:"#e8f7ee",color:"#153e29"}}>Sandbox · {access.sku} active <button type="button" onClick={async()=>{
       setPdfError("");
       try{
         if (!(await access.verify())) return;
@@ -406,12 +407,14 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
     observer.observe(ref.current!);
     return () => observer.disconnect();
   }, []);
+  const hub = process.env.NEXT_PUBLIC_BILLING_ORIGIN;
+  const disabled = process.env.NODE_ENV === "production" && !hub;
   async function checkout(tier: "early-bird" | "standard") {
-    const account = process.env.NEXT_PUBLIC_BILLING_SANDBOX && document.getElementById("billing-account");
+    const account = hub && document.getElementById("billing-account");
     if (season && account) {
       account.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
       account.scrollIntoView();
-      setStatus("Select your test price in Purchases & subscriptions.");
+      setStatus(hub === sandboxApi ? "Select your test price in Purchases & subscriptions." : "Select your price in Purchases & subscriptions.");
       return;
     }
     if (!season) {
@@ -491,14 +494,14 @@ function Pricing({ season, focus }: { season?: Season; focus: Mode }) {
                 key={tier}
                 aria-describedby="test-label"
                 className={i ? "secondary" : "primary"}
-                disabled={status === "Opening checkout..."}
+                disabled={disabled || status === "Opening checkout..."}
                 onClick={() => checkout(tier)}
               >
                 {i ? "Standard" : "Early Bird"} <code>{i ? "$19" : "$15"}</code>
               </button>
             ))}
           </div>
-          <small id="test-label">Stripe Test Mode · One-time payment</small>
+          <small id="test-label">{disabled ? "Checkout unavailable" : hub && hub !== sandboxApi ? "One-time payment" : "Stripe Test Mode · One-time payment"}</small>
           {status && (
             <p role="status">
               {!season ? <a href="#start">{status}</a> : status}

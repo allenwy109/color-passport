@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { billingSandboxOrigin } from "@/lib/billing-sandbox";
 export { useAccess } from "./billingAccess";
 
-const BillingSandbox = process.env.NEXT_PUBLIC_BILLING_SANDBOX
+const BillingSandbox = process.env.NEXT_PUBLIC_BILLING_ORIGIN
   ? dynamic(() => import("./BillingSandbox"), { ssr: false })
   : null;
 

@@ -1,3 +1,4 @@
+import { billingSandboxOrigin } from "../src/lib/billing-sandbox";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/checkout/route";
@@ -80,7 +81,7 @@ it("links the passport to pricing and retains the PNG download", () => {
 it("wires both priced buttons to the checkout POST", () => {
   const pricing = page.slice(page.indexOf("function Pricing("));
   expect(pricing).toContain('id="pricing"');
-  if (process.env.NEXT_PUBLIC_BILLING_SANDBOX) {
+  if (process.env.NEXT_PUBLIC_BILLING_ORIGIN) {
     expect(pricing).toContain('document.getElementById("billing-account")');
     expect(pricing).toContain("Select your test price in Purchases & subscriptions.");
   }
@@ -100,9 +101,9 @@ it.each(tiers)("POST /api/checkout charges $cents cents for $tier", async ({ tie
     method: "POST",
     body: JSON.stringify(order),
   }));
-  if (process.env.NEXT_PUBLIC_BILLING_SANDBOX === "https://billing-sandbox.aiotfy.com") {
+  if (billingSandboxOrigin()) {
     expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({ error: "Use sandbox checkout" });
+    expect(await response.json()).toEqual({ error: "Use Hub checkout" });
     expect(create).not.toHaveBeenCalled();
     return;
   }

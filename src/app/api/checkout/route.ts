@@ -5,7 +5,10 @@ import { BRAND, SITE } from "@/lib/brand";
 import { validOrder, amount, receipt, stripeClient } from "@/lib/checkout";
 export async function POST(req: Request) {
   if (billingSandboxOrigin())
-    return Response.json({ error: "Use sandbox checkout" }, { status: 403 });
+    return Response.json({ error: "Use Hub checkout" }, { status: 403 });
+  // The legacy Stripe test/demo flow is for local development only.
+  if (process.env.NODE_ENV === "production")
+    return Response.json({ error: "Checkout unavailable" }, { status: 403 });
   const input = await req.json().catch(() => null);
   if (!validOrder(input))
     return Response.json({ error: "Invalid selection" }, { status: 400 });
