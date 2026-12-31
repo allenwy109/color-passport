@@ -129,6 +129,7 @@ const notices = {
   paid: /Payment received/,
   pending: /Payment pending/,
   failed: /Payment failed/,
+  refunded: /Payment refunded.*Contact support/,
   suspended: /under review/,
 };
 const statuses = Object.keys(notices) as (keyof typeof notices)[];
@@ -153,7 +154,14 @@ it.each(statuses.flatMap(early => statuses.map(standard => ({ early, standard })
   const retry = !paid && (early === "pending" || standard === "pending");
   expect(pending).toBe(retry);
   expect(checked).toEqual(early === "paid" ? ["early"] : ["early", "standard"]);
-  if (paid) expect(notice).toHaveBeenLastCalledWith(expect.stringMatching(notices.paid));
+  expect(notice).toHaveBeenLastCalledWith(expect.stringMatching(notices[paid ? "paid" : standard]));
+  for (const sku of checked) {
+    const status = sku === "early" ? early : standard;
+    if (status === "refunded") {
+      expect(notice).toHaveBeenCalledWith(expect.stringMatching(notices.refunded));
+      expect(data.has(prefix + sku)).toBe(false);
+    }
+  }
   if (early === "suspended") expect(data.get(prefix + "early")).toBe("early");
   if (retry) expect(replaceState).not.toHaveBeenCalled();
   else expect(replaceState).toHaveBeenCalledWith(null, "", "/?keep=1#report");

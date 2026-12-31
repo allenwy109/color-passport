@@ -22,19 +22,25 @@ export async function activateWorkspace(
     throw Error("Invalid access response");
 }
 
+const terminalNotices = new Map([
+  ["paid", "Payment received. Verify your email to see purchases."],
+  ["failed", "Payment failed. Try again."],
+  ["refunded", "Payment refunded. Contact support if you have questions."],
+  ["expired", "Checkout expired. Try again."],
+]);
+
 export function reconcileOrder(key: string, status: string, setNotice: (message: string) => void) {
   if (status === "suspended") {
     setNotice("This order is under review. Please contact support before retrying.");
     return status;
   }
-  if (!["paid", "expired", "failed", "refunded"].includes(status)) {
+  const notice = terminalNotices.get(status);
+  if (!notice) {
     setNotice("Payment pending. Checking again…");
     return "pending";
   }
   sessionStorage.removeItem(key);
-  setNotice(status === "paid"
-    ? "Payment received. Verify your email to see purchases."
-    : status === "failed" ? "Payment failed. Try again." : "Checkout expired. Try again.");
+  setNotice(notice);
   return status;
 }
 
