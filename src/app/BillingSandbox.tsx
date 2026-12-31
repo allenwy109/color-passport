@@ -35,6 +35,41 @@ export function reconcileOrder(key: string, status: string, setNotice: (message:
   return status;
 }
 
+const returnKey = (product: string) => "billing:return:" + product;
+
+// The Hub redirects to ?billing=return without an order identifier.
+export async function checkReturns(
+  product: string,
+  check: (key: string, saved: string) => Promise<string>,
+  signal: AbortSignal,
+  suspended: Set<string>,
+) {
+  const marker = returnKey(product);
+  const preferred = sessionStorage.getItem(marker);
+  const keys = plans.map(([sku]) => "billing:test:" + product + ":" + sku);
+  if (preferred && keys.includes(preferred)) keys.sort((a, b) => Number(b === preferred) - Number(a === preferred));
+  let pending = false;
+  for (const key of keys) {
+    const saved = sessionStorage.getItem(key);
+    if (!saved || suspended.has(saved)) continue;
+    const status = await check(key, saved);
+    if (signal.aborted) return false;
+    if (status === "paid") {
+      pending = false;
+      break;
+    }
+    if (status === "suspended") suspended.add(saved);
+    if (status === "pending") pending = true;
+  }
+  if (!pending && !signal.aborted && sessionStorage.getItem(marker) === preferred) {
+    sessionStorage.removeItem(marker);
+    const params = new URLSearchParams(location.search);
+    params.delete("billing");
+    history.replaceState(history.state, "", location.pathname + (params.size ? "?" + params : "") + location.hash);
+  }
+  return pending;
+}
+
 export default function BillingSandbox({ product, origin, api }: Props & { api: string }) {
   const session = useRef(0);
   const [show,setShow]=useState(false);
@@ -56,17 +91,10 @@ export default function BillingSandbox({ product, origin, api }: Props & { api: 
     const controller = new AbortController();
     const { signal } = controller;
     let timer: ReturnType<typeof setTimeout>;
+    const suspended = new Set<string>();
     async function poll(attempt: number) {
-      let pending = false;
       try {
-        for (const [sku] of plans) {
-          const key = "billing:test:" + product + ":" + sku;
-          const saved = sessionStorage.getItem(key);
-          if (!saved) continue;
-          const status = await checkOrder(key, saved, signal);
-          if (status === "paid" || status === "suspended" || signal.aborted) return;
-          if (status === "pending") pending = true;
-        }
+        const pending = await checkReturns(product, (key, saved) => checkOrder(key, saved, signal), signal, suspended);
         if (pending && !signal.aborted) {
           if (attempt < 10) timer = setTimeout(() => poll(attempt + 1), 2000);
           else setNotice("Payment still pending. Refresh purchases later.");
@@ -162,6 +190,7 @@ export default function BillingSandbox({ product, origin, api }: Props & { api: 
     const data=await call("checkout",{...info,token});
     const url=new URL(data.url);
     if(data.id!==info.id||url.origin!=="https://checkout.stripe.com")throw Error("Invalid checkout.");
+    sessionStorage.setItem(returnKey(product), key);
     location.assign(url.href);
   }
   async function refresh(key:string){
@@ -210,7 +239,8 @@ export default function BillingSandbox({ product, origin, api }: Props & { api: 
             const data=await call("account/portal",{token,id:o.id});
             const url=new URL(data.url);
             if(url.origin!=="https://billing.stripe.com")throw Error("Invalid portal.");
-            location.assign(url.href);
+            sessionStorage.setItem(returnKey(product), key);
+    location.assign(url.href);
           })}>Manage subscription</button>}
         </div>)}
         <button type="button" disabled={busy} onClick={()=>run(async()=>{try{await call("account/logout",{token})}finally{reset()}})}>Sign out</button>

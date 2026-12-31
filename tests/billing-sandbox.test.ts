@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
-import { activateWorkspace, reconcileOrder } from "@/app/BillingSandbox";
+import { activateWorkspace, checkReturns, reconcileOrder } from "@/app/BillingSandbox";
 import { POST as checkout } from "@/app/api/checkout/route";
 import { GET, POST } from "@/app/api/report-pdf/route";
 import { billingSandboxOrigin } from "@/lib/billing-sandbox";
@@ -123,4 +123,28 @@ it("stops checkout and retains a suspended receipt for review", () => {
   expect(reconcileOrder("saved", "suspended", notice)).toBe("suspended");
   expect(notice).toHaveBeenCalledWith(expect.stringMatching(/under review/));
   expect(removeItem).not.toHaveBeenCalled();
+});
+
+it.each([null, "early", "standard"])("shows the paid receipt with a suspended early order and return marker %s", async preferred => {
+  const prefix = "billing:test:tonefolio:";
+  const data = new Map([[prefix + "early", "early"], [prefix + "standard", "standard"]]);
+  if (preferred) data.set("billing:return:tonefolio", prefix + preferred);
+  const replaceState = vi.fn();
+  vi.stubGlobal("history", { replaceState, state: null });
+  vi.stubGlobal("location", { pathname: "/", search: "?billing=return&keep=1", hash: "#report" });
+  vi.stubGlobal("sessionStorage", {
+    getItem: (key: string) => data.get(key) ?? null,
+    removeItem: (key: string) => data.delete(key),
+  });
+  const notice = vi.fn();
+  const checked: string[] = [];
+  const pending = await checkReturns("tonefolio", async (key, saved) => {
+    checked.push(saved);
+    return reconcileOrder(key, saved === "early" ? "suspended" : "paid", notice);
+  }, new AbortController().signal, new Set());
+  expect(pending).toBe(false);
+  expect(checked).toEqual(preferred === "standard" ? ["standard"] : ["early", "standard"]);
+  expect(notice).toHaveBeenLastCalledWith(expect.stringMatching(/Payment received/));
+  expect([...data.keys()]).toEqual([prefix + "early"]);
+  expect(replaceState).toHaveBeenCalledWith(null, "", "/?keep=1#report");
 });
