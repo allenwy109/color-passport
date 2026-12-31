@@ -125,10 +125,17 @@ it("stops checkout and retains a suspended receipt for review", () => {
   expect(removeItem).not.toHaveBeenCalled();
 });
 
-it.each([null, "early", "standard"])("shows the paid receipt with a suspended early order and return marker %s", async preferred => {
+const notices = {
+  paid: /Payment received/,
+  pending: /Payment pending/,
+  failed: /Payment failed/,
+  suspended: /under review/,
+};
+const statuses = Object.keys(notices) as (keyof typeof notices)[];
+it.each(statuses.flatMap(early => statuses.map(standard => ({ early, standard }))))(
+  "scans unmarked returns with early=$early and standard=$standard", async ({ early, standard }) => {
   const prefix = "billing:test:tonefolio:";
   const data = new Map([[prefix + "early", "early"], [prefix + "standard", "standard"]]);
-  if (preferred) data.set("billing:return:tonefolio", prefix + preferred);
   const replaceState = vi.fn();
   vi.stubGlobal("history", { replaceState, state: null });
   vi.stubGlobal("location", { pathname: "/", search: "?billing=return&keep=1", hash: "#report" });
@@ -140,11 +147,54 @@ it.each([null, "early", "standard"])("shows the paid receipt with a suspended ea
   const checked: string[] = [];
   const pending = await checkReturns("tonefolio", async (key, saved) => {
     checked.push(saved);
-    return reconcileOrder(key, saved === "early" ? "suspended" : "paid", notice);
+    return reconcileOrder(key, saved === "early" ? early : standard, notice);
   }, new AbortController().signal, new Set());
-  expect(pending).toBe(false);
-  expect(checked).toEqual(preferred === "standard" ? ["standard"] : ["early", "standard"]);
-  expect(notice).toHaveBeenLastCalledWith(expect.stringMatching(/Payment received/));
-  expect([...data.keys()]).toEqual([prefix + "early"]);
+  const paid = early === "paid" || standard === "paid";
+  const retry = !paid && (early === "pending" || standard === "pending");
+  expect(pending).toBe(retry);
+  expect(checked).toEqual(early === "paid" ? ["early"] : ["early", "standard"]);
+  if (paid) expect(notice).toHaveBeenLastCalledWith(expect.stringMatching(notices.paid));
+  if (early === "suspended") expect(data.get(prefix + "early")).toBe("early");
+  if (retry) expect(replaceState).not.toHaveBeenCalled();
+  else expect(replaceState).toHaveBeenCalledWith(null, "", "/?keep=1#report");
+});
+
+const returns = (["early", "standard"] as const).flatMap(marker =>
+  statuses.flatMap(early => statuses.map(standard => ({ marker, early, standard }))),
+);
+
+it.each(returns)("returns $marker with early=$early and standard=$standard", async row => {
+  const prefix = "billing:test:tonefolio:";
+  const marker = "billing:return:tonefolio";
+  const target = prefix + row.marker;
+  const other = row.marker === "early" ? "standard" : "early";
+  const data = new Map([[prefix + "early", "early"], [prefix + "standard", "standard"], [marker, target]]);
+  const replaceState = vi.fn();
+  vi.stubGlobal("history", { replaceState, state: null });
+  vi.stubGlobal("location", { pathname: "/", search: "?billing=return&keep=1", hash: "#report" });
+  vi.stubGlobal("sessionStorage", {
+    getItem: (key: string) => data.get(key) ?? null,
+    removeItem: (key: string) => data.delete(key),
+  });
+  const notice = vi.fn();
+  const suspended = new Set<string>();
+  const poll = (current = row[row.marker]) => checkReturns("tonefolio", async (key, saved) => {
+    expect(key).toBe(target);
+    expect(saved).toBe(row.marker);
+    return reconcileOrder(key, current, notice);
+  }, new AbortController().signal, suspended);
+  const status = row[row.marker];
+  expect(await poll()).toBe(status === "pending");
+  expect(notice).toHaveBeenLastCalledWith(expect.stringMatching(notices[status]));
+  expect(data.has(target)).toBe(status === "pending" || status === "suspended");
+  if (status === "pending") {
+    expect(data.get(marker)).toBe(target);
+    expect(replaceState).not.toHaveBeenCalled();
+    expect(await poll("paid")).toBe(false);
+    expect(notice).toHaveBeenLastCalledWith(expect.stringMatching(notices.paid));
+    expect(data.has(target)).toBe(false);
+  }
+  expect(data.get(prefix + other)).toBe(other);
+  expect(data.has(marker)).toBe(false);
   expect(replaceState).toHaveBeenCalledWith(null, "", "/?keep=1#report");
 });

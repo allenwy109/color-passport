@@ -27,11 +27,14 @@ export function reconcileOrder(key: string, status: string, setNotice: (message:
     setNotice("This order is under review. Please contact support before retrying.");
     return status;
   }
-  if (!["paid", "expired", "failed", "refunded"].includes(status)) return "pending";
+  if (!["paid", "expired", "failed", "refunded"].includes(status)) {
+    setNotice("Payment pending. Checking again…");
+    return "pending";
+  }
   sessionStorage.removeItem(key);
   setNotice(status === "paid"
     ? "Payment received. Verify your email to see purchases."
-    : "Checkout expired. Try again.");
+    : status === "failed" ? "Payment failed. Try again." : "Checkout expired. Try again.");
   return status;
 }
 
@@ -47,9 +50,10 @@ export async function checkReturns(
   const marker = returnKey(product);
   const preferred = sessionStorage.getItem(marker);
   const keys = plans.map(([sku]) => "billing:test:" + product + ":" + sku);
-  if (preferred && keys.includes(preferred)) keys.sort((a, b) => Number(b === preferred) - Number(a === preferred));
+  // Only older checkouts without a recognized marker need a receipt scan.
+  const candidates = preferred && keys.includes(preferred) ? [preferred] : keys;
   let pending = false;
-  for (const key of keys) {
+  for (const key of candidates) {
     const saved = sessionStorage.getItem(key);
     if (!saved || suspended.has(saved)) continue;
     const status = await check(key, saved);
