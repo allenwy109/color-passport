@@ -22,6 +22,19 @@ export async function activateWorkspace(
     throw Error("Invalid access response");
 }
 
+export function reconcileOrder(key: string, status: string, setNotice: (message: string) => void) {
+  if (status === "suspended") {
+    setNotice("This order is under review. Please contact support before retrying.");
+    return status;
+  }
+  if (!["paid", "expired", "failed", "refunded"].includes(status)) return "pending";
+  sessionStorage.removeItem(key);
+  setNotice(status === "paid"
+    ? "Payment received. Verify your email to see purchases."
+    : "Checkout expired. Try again.");
+  return status;
+}
+
 export default function BillingSandbox({ product, origin, api }: Props & { api: string }) {
   const session = useRef(0);
   const [show,setShow]=useState(false);
@@ -51,7 +64,7 @@ export default function BillingSandbox({ product, origin, api }: Props & { api: 
           const saved = sessionStorage.getItem(key);
           if (!saved) continue;
           const status = await checkOrder(key, saved, signal);
-          if (status === "paid" || signal.aborted) return;
+          if (status === "paid" || status === "suspended" || signal.aborted) return;
           if (status === "pending") pending = true;
         }
         if (pending && !signal.aborted) {
@@ -133,12 +146,7 @@ export default function BillingSandbox({ product, origin, api }: Props & { api: 
   async function checkOrder(key: string, saved: string, signal?: AbortSignal) {
     const { status } = await call("order-status", JSON.parse(saved), signal);
     if (signal?.aborted || sessionStorage.getItem(key) !== saved) return "stale";
-    if (!["paid", "expired", "failed", "refunded"].includes(status)) return "pending";
-    sessionStorage.removeItem(key);
-    setNotice(status === "paid"
-      ? "Payment received. Verify your email to see purchases."
-      : "Checkout expired. Try again.");
-    return status;
+    return reconcileOrder(key, status, setNotice);
   }
   async function checkout(pilot:string){
     if(!token)throw Error("Verify your email before checkout.");

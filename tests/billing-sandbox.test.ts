@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
-import { activateWorkspace } from "@/app/BillingSandbox";
+import { activateWorkspace, reconcileOrder } from "@/app/BillingSandbox";
 import { POST as checkout } from "@/app/api/checkout/route";
 import { GET, POST } from "@/app/api/report-pdf/route";
 import { billingSandboxOrigin } from "@/lib/billing-sandbox";
@@ -114,4 +114,13 @@ it("adds the current token only to checkout and keeps order-status claim-based",
   expect(flow).toContain('call("order-status", JSON.parse(saved), signal)');
   expect(flow).toMatch(/info\s*=\s*\{[^}]+\}/);
   expect(flow.match(/info\s*=\s*\{[^}]+\}/)?.[0]).not.toContain("token");
+});
+
+it("stops checkout and retains a suspended receipt for review", () => {
+  const removeItem = vi.fn();
+  vi.stubGlobal("sessionStorage", { removeItem });
+  const notice = vi.fn();
+  expect(reconcileOrder("saved", "suspended", notice)).toBe("suspended");
+  expect(notice).toHaveBeenCalledWith(expect.stringMatching(/under review/));
+  expect(removeItem).not.toHaveBeenCalled();
 });
