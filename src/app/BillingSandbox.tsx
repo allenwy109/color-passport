@@ -239,8 +239,7 @@ export default function BillingSandbox({ product, origin, api }: Props & { api: 
             const data=await call("account/portal",{token,id:o.id});
             const url=new URL(data.url);
             if(url.origin!=="https://billing.stripe.com")throw Error("Invalid portal.");
-            sessionStorage.setItem(returnKey(product), key);
-    location.assign(url.href);
+            location.assign(url.href);
           })}>Manage subscription</button>}
         </div>)}
         <button type="button" disabled={busy} onClick={()=>run(async()=>{try{await call("account/logout",{token})}finally{reset()}})}>Sign out</button>
