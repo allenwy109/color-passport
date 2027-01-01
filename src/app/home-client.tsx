@@ -1,5 +1,6 @@
 "use client";
 import { billingOrigin, sandboxApi } from "@/lib/billingOrigin.mjs";
+import {hqEvent} from "../app/HqControls";
 import Image from "next/image";
 import {useAccess} from "../app/BillingAccount";
 import { useEffect, useRef, useState } from "react";
@@ -47,7 +48,7 @@ export default function HomeClient() {
     degraded = false,
   ) {
     setPhoto(undefined);
-    setSeason(s);
+    setSeason(s); hqEvent(source==='sample'?'sample':'import'); hqEvent('result');
     setMode(focus);
     setLocal(degraded);
     setError("");
@@ -322,7 +323,7 @@ export default function HomeClient() {
               </a>
               <button
                 className="secondary"
-                onClick={() => downloadCard(season)}
+                onClick={async()=>{await downloadCard(season);hqEvent('export')}}
               >
                 <Download size={18} /> Download 9:16 Share Card (PNG)
               </button>
@@ -358,7 +359,7 @@ function SharePrompt({ season }: { season: Season }) {
     <div className="sharePrompt">
       <h3>Save &amp; Share Your Color Passport Card</h3>
       <div className="actions">
-        <button className="primary" onClick={() => downloadCard(season)}>
+        <button className="primary" onClick={async()=>{await downloadCard(season);hqEvent('export')}}>
           <Download size={18} /> Download PNG
         </button>
         <button

@@ -11,6 +11,10 @@ vi.mock("@/lib/checkout", async (importOriginal) => ({
 }));
 
 const capture = vi.fn();
+function calls(){
+  expect(capture).not.toHaveBeenCalled();
+  return window.__colorPassportEvents?.map(({event,...props})=>[event,props]);
+}
 const site = "tonefolio";
 const season = "bright-spring";
 const focus = "menswear";
@@ -20,35 +24,38 @@ const tiers = [
 ] as const;
 
 beforeEach(() => {
-  vi.stubGlobal("window", { posthog: { capture } });
+  vi.stubEnv("NEXT_PUBLIC_HQ_ENABLED","true");
+  vi.stubEnv("NEXT_PUBLIC_BILLING_SANDBOX","");
+  vi.stubGlobal("window", {location:{origin:"https://tonefolio.aiotfy.com"},navigator:{},localStorage:{getItem:()=>"yes"}, posthog: { capture } });
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
 
 it("attributes sample clicks to the selected season and focus", () => {
   funnel.sample(season, focus);
-  expect(capture).toHaveBeenCalledExactlyOnceWith("sample_try", {
+  expect(calls()).toEqual([["sample_try", {
     site, season, focus,
-  });
+  }]]);
 });
 
 it.each(["sample", "photo", "quiz", "photo_and_quiz"] as const)(
   "attributes a free result to %s",
   (source) => {
     funnel.result(season, focus, source);
-    expect(capture).toHaveBeenCalledExactlyOnceWith("free_result_view", {
+    expect(calls()).toEqual([["free_result_view", {
       site, season, focus, source,
-    });
+    }]]);
   },
 );
 
 it("distinguishes pricing views before and after a result", () => {
   funnel.pricing();
   funnel.pricing(season);
-  expect(capture.mock.calls).toEqual([
+  expect(calls()).toEqual([
     ["pricing_view", { site, season: "none", has_result: 0 }],
     ["pricing_view", { site, season, has_result: 1 }],
   ]);
@@ -56,9 +63,9 @@ it("distinguishes pricing views before and after a result", () => {
 
 it.each(tiers)("tracks $tier checkout in dollars", ({ tier, price }) => {
   funnel.checkout(tier, season, focus);
-  expect(capture).toHaveBeenCalledExactlyOnceWith("checkout_start", {
+  expect(calls()).toEqual([["checkout_start", {
     site, tier, price, season, focus,
-  });
+  }]]);
 });
 
 const page = readFileSync("src/app/home-client.tsx", "utf8");
@@ -74,7 +81,7 @@ it("keeps Pricing mounted and guards the first intersection across season change
 it("links the passport to pricing and retains the PNG download", () => {
   const passport = page.match(/id="passport"[^]*?<\/section>/)?.[0];
   expect(passport).toMatch(/className="actions">\s*<a className="primary" href="#pricing">\s*Unlock Full 5-Page PDF \(\$15 \/ \$19\)/);
-  expect(passport?.replace(/\s+/g, " ")).toContain('className="secondary" onClick={() => downloadCard(season)}');
+  expect(passport?.replace(/\s+/g, " ")).toContain(`className="secondary" onClick={async()=>{await downloadCard(season);hqEvent('export')}}`);
   expect(passport).toContain("Download 9:16 Share Card (PNG)");
 });
 

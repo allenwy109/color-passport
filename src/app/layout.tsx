@@ -53,6 +53,7 @@ export const metadata = {
     images: ["/og-tonefolio.png"],
   },
 };
+import HqControls, {RelatedTool} from "./HqControls";
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={sans.variable + " " + mono.variable}>
@@ -77,6 +78,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="wrap">{children}</main>
+        <RelatedTool /><HqControls />
         <footer className="wrap" id="guides">
           <div className="footerBrand">
             <strong>{BRAND}</strong>

@@ -9,7 +9,7 @@ Photo processed in memory & deleted immediately
 
 The browser resizes and samples JPEG, PNG or WebP photos up to 2 MB. It sends the resized JPEG, skin and hair color statistics and optional 5-question quiz answers to same-origin /api/analyze. Quiz-only use is available. Tonefolio processes the photo in memory and deletes it immediately after analysis. Successful responses use Cache-Control: no-store. Tonefolio has no photo database or persistent image file storage.
 When enabled and within usage limits, vision analysis sends the resized JPEG and any quiz answers to OpenAI. The deletion statement applies to Tonefolio. OpenAI handles its copy under its own data policies.
-PostHog (posthog-js, US host https://us.i.posthog.com) uses persistence: "localStorage+cookie", person_profiles: "always" and capture_pageview: true for pageview and funnel analytics. No photos or face images are sent to PostHog.
+PostHog is disabled. Usage diagnostics stay in memory with no cookies, person profiles or automatic pageviews.
 Stripe Checkout opens only when a user chooses to purchase the optional paid 5-page PDF report.
 
 ## Canonical URLs
@@ -69,3 +69,7 @@ A: Selecting Olive / Asian: Warm Autumn or Menswear: Deep Winter under Sample pa
 
 Q: How do hair dye, makeup, a tan or surface redness affect a color analysis selfie?
 A: Dyed hair, foundation, bronzer, bright lipstick, a temporary tan or surface redness can shift how undertone and contrast appear in a photo. Pull dyed hair back, photograph bare skin in indirect window daylight with no filters and cross-check with the 5-question quiz and a daylight fabric test.
+
+## Optional HQ analytics
+
+Your browser saves your choice in localStorage. If you opt in, Aiotfy HQ receives usage events at events.aiotfy.com/v1/events with a random visitor ID valid for up to 30 days in localStorage, a session ID, channel and campaign code. Optional feedback sends only the product, a submission ID, topic, rating and reason to events.aiotfy.com/v1/feedback. Neither request includes filenames or file contents. To withdraw, select HQ analytics · change and then No thanks. Do Not Track and Global Privacy Control block both requests.

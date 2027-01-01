@@ -42,18 +42,7 @@ export default function Privacy() {
       </section>
       <section>
         <h2>Analytics</h2>
-        <p>
-          PostHog (posthog-js) uses the US host https://us.i.posthog.com for
-          pageviews and funnel events such as sample selections, preview views
-          and checkout starts. No photos or facial images are sent to PostHog.
-        </p>
-        <p>
-          PostHog stores identifiers in browser local storage and cookies and
-          creates person profiles. The settings are{" "}
-          <code>{'persistence: "localStorage+cookie"'}</code>,{" "}
-          <code>{'person_profiles: "always"'}</code> and{" "}
-          <code>capture_pageview: true</code>.
-        </p>
+        <p>PostHog is disabled. Usage diagnostics stay in memory with no cookies, person profiles or automatic pageviews.</p>
       </section>
       <section>
         <h2>Optional report purchase</h2>
@@ -74,6 +63,10 @@ export default function Privacy() {
           For privacy questions, email{" "}
           <a href={"mailto:" + CONTACT}>{CONTACT}</a>.
         </p>
+      </section>
+      <section>
+        <h2>Optional HQ analytics</h2>
+        <p>Your browser saves your choice in localStorage. If you opt in, Aiotfy HQ receives usage events at events.aiotfy.com/v1/events with a random visitor ID valid for up to 30 days in localStorage, a session ID, channel and campaign code. Optional feedback sends only the product, a submission ID, topic, rating and reason to events.aiotfy.com/v1/feedback. Neither request includes filenames or file contents. To withdraw, select HQ analytics · change and then No thanks. Do Not Track and Global Privacy Control block both requests.</p>
       </section>
     </article>
   );
